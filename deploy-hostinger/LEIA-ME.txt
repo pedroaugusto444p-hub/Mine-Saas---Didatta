@@ -1,0 +1,111 @@
+=============================================
+  EDU BNCC — Guia de Deploy no VPS Hostinger
+  Domínio: pascoaa2026.shop
+=============================================
+
+ESTRUTURA DO PACOTE:
+  frontend/      → arquivos estáticos do app (PWA)
+  api/           → servidor Node.js (API)
+    dist/        → código compilado
+    .env         → credenciais (Supabase, JWT)
+    start.sh     → script de inicialização
+  nginx.conf     → configuração do nginx
+  ecosystem.config.js → configuração do PM2
+  setup.sh       → script de instalação automática
+
+=============================================
+  OPÇÃO 1 — INSTALAÇÃO AUTOMÁTICA (recomendado)
+=============================================
+
+1. Acesse seu VPS via SSH:
+   ssh root@46.202.145.193
+
+2. Faça upload deste zip para o VPS:
+   scp edubncc-hostinger.zip root@46.202.145.193:/root/
+
+3. No VPS, descompacte e rode o setup:
+   cd /root
+   unzip edubncc-hostinger.zip
+   cd deploy
+   chmod +x setup.sh
+   nano setup.sh   ← altere "seu@email.com" para seu e-mail real
+   bash setup.sh
+
+4. Aguarde a instalação. Ao final você verá:
+   "Instalação concluída! Acesse: https://pascoaa2026.shop"
+
+=============================================
+  OPÇÃO 2 — INSTALAÇÃO MANUAL (passo a passo)
+=============================================
+
+--- No VPS (como root) ---
+
+# Instalar Node.js 20
+curl -fsSL https://deb.nodesource.com/setup_20.x | bash -
+apt install -y nodejs nginx certbot python3-certbot-nginx
+npm install -g pm2
+
+# Criar diretórios
+mkdir -p /var/www/edubncc/frontend
+mkdir -p /var/www/edubncc/api
+mkdir -p /var/log/edubncc
+
+# Copiar arquivos
+cp -r frontend/* /var/www/edubncc/frontend/
+cp -r api/* /var/www/edubncc/api/
+chmod +x /var/www/edubncc/api/start.sh
+
+# Configurar nginx
+cp nginx.conf /etc/nginx/sites-available/edubncc
+ln -sf /etc/nginx/sites-available/edubncc /etc/nginx/sites-enabled/
+rm -f /etc/nginx/sites-enabled/default
+nginx -t && systemctl reload nginx
+
+# Obter certificado SSL (HTTPS obrigatório para PWA)
+certbot --nginx -d pascoaa2026.shop -d www.pascoaa2026.shop
+
+# Iniciar API com PM2
+cp ecosystem.config.js /root/
+cd /root
+pm2 start ecosystem.config.js
+pm2 save
+pm2 startup
+
+=============================================
+  VERIFICAR SE ESTÁ FUNCIONANDO
+=============================================
+
+# Ver status da API:
+pm2 status
+pm2 logs edubncc-api
+
+# Testar API diretamente:
+curl http://localhost:8080/api/health
+
+# Ver logs do nginx:
+tail -f /var/log/nginx/error.log
+
+=============================================
+  INSTALAR NO CELULAR (PWA)
+=============================================
+
+Android:
+1. Abra https://pascoaa2026.shop no Chrome
+2. Um banner "Instalar" vai aparecer automaticamente
+3. Toque em "Instalar" e confirme
+
+iOS:
+1. Abra https://pascoaa2026.shop no Safari
+2. Toque no ícone de Compartilhar (quadrado com seta)
+3. Selecione "Adicionar à Tela de Início"
+4. Toque em "Adicionar"
+
+=============================================
+  SUPORTE
+=============================================
+
+Credenciais Supabase já configuradas no arquivo api/.env
+JWT Secret já configurado
+Não é necessário nenhuma configuração adicional de banco de dados.
+
+=============================================

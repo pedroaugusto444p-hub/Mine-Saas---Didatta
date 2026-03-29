@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "C-vHHxOjO6xsmfAUt4Ghc"
+uri = "file://edubncc-hostinger.tar.gz"
+type = "unspecified"
+title = "edubncc-hostinger.tar.gz — Pacote completo para VPS"
