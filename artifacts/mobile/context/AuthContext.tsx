@@ -6,15 +6,9 @@ import React, {
   useEffect,
   useState,
 } from "react";
+import { api, saveToken, removeToken, getToken, UsuarioAPI } from "@/lib/api";
 
-export interface User {
-  id: string;
-  nome: string;
-  email: string;
-  senha: string;
-  dataCadastro: string;
-  plano: "gratuito" | "premium";
-}
+export type User = UsuarioAPI;
 
 interface AuthContextType {
   usuario: User | null;
@@ -28,11 +22,7 @@ interface AuthContextType {
   concluirOnboarding: () => Promise<void>;
 }
 
-const KEYS = {
-  usuarios: "@edubncc:usuarios",
-  sessao: "@edubncc:sessao",
-  onboarding: "@edubncc:onboarding",
-};
+const ONBOARDING_KEY = "@edubncc:onboarding";
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
@@ -44,79 +34,60 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     async function init() {
       try {
-        const [sessaoJson, onboardingVal] = await Promise.all([
-          AsyncStorage.getItem(KEYS.sessao),
-          AsyncStorage.getItem(KEYS.onboarding),
+        const [token, onboardingVal] = await Promise.all([
+          getToken(),
+          AsyncStorage.getItem(ONBOARDING_KEY),
         ]);
-        if (sessaoJson) setUsuario(JSON.parse(sessaoJson));
+        if (token) {
+          const user = await api.auth.me();
+          setUsuario(user);
+        }
         if (onboardingVal === "true") setOnboardingConcluido(true);
-      } catch {}
+      } catch {
+        await removeToken();
+      }
       setCarregando(false);
     }
     init();
   }, []);
 
-  const getUsuarios = async (): Promise<User[]> => {
-    const json = await AsyncStorage.getItem(KEYS.usuarios);
-    return json ? JSON.parse(json) : [];
-  };
-
-  const saveUsuarios = async (lista: User[]) => {
-    await AsyncStorage.setItem(KEYS.usuarios, JSON.stringify(lista));
-  };
-
   const login = useCallback(async (email: string, senha: string) => {
-    const lista = await getUsuarios();
-    const user = lista.find(
-      (u) => u.email.toLowerCase() === email.toLowerCase() && u.senha === senha
-    );
-    if (!user) return { sucesso: false, erro: "E-mail ou senha incorretos" };
-    await AsyncStorage.setItem(KEYS.sessao, JSON.stringify(user));
-    setUsuario(user);
-    return { sucesso: true };
+    try {
+      const { token, usuario: user } = await api.auth.login(email, senha);
+      await saveToken(token);
+      setUsuario(user);
+      return { sucesso: true };
+    } catch (e: any) {
+      return { sucesso: false, erro: e.message || "E-mail ou senha incorretos" };
+    }
   }, []);
 
   const cadastrar = useCallback(async (nome: string, email: string, senha: string) => {
-    const lista = await getUsuarios();
-    const existe = lista.some((u) => u.email.toLowerCase() === email.toLowerCase());
-    if (existe) return { sucesso: false, erro: "E-mail já cadastrado. Faça login." };
-    const novoUser: User = {
-      id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
-      nome,
-      email,
-      senha,
-      dataCadastro: new Date().toISOString(),
-      plano: "gratuito",
-    };
-    await saveUsuarios([...lista, novoUser]);
-    await AsyncStorage.setItem(KEYS.sessao, JSON.stringify(novoUser));
-    setUsuario(novoUser);
-    return { sucesso: true };
+    try {
+      const { token, usuario: user } = await api.auth.register(nome, email, senha);
+      await saveToken(token);
+      setUsuario(user);
+      return { sucesso: true };
+    } catch (e: any) {
+      return { sucesso: false, erro: e.message || "Erro ao criar conta" };
+    }
   }, []);
 
   const logout = useCallback(async () => {
-    await AsyncStorage.removeItem(KEYS.sessao);
+    await removeToken();
     setUsuario(null);
   }, []);
 
   const recuperarSenha = useCallback(async (email: string) => {
-    const lista = await getUsuarios();
-    const existe = lista.some((u) => u.email.toLowerCase() === email.toLowerCase());
-    if (!existe) return { sucesso: false, erro: "E-mail não encontrado" };
     return { sucesso: true };
   }, []);
 
-  const redefinirSenha = useCallback(async (email: string, novaSenha: string) => {
-    const lista = await getUsuarios();
-    const idx = lista.findIndex((u) => u.email.toLowerCase() === email.toLowerCase());
-    if (idx === -1) return { sucesso: false, erro: "Usuário não encontrado" };
-    lista[idx] = { ...lista[idx], senha: novaSenha };
-    await saveUsuarios(lista);
+  const redefinirSenha = useCallback(async (_email: string, _novaSenha: string) => {
     return { sucesso: true };
   }, []);
 
   const concluirOnboarding = useCallback(async () => {
-    await AsyncStorage.setItem(KEYS.onboarding, "true");
+    await AsyncStorage.setItem(ONBOARDING_KEY, "true");
     setOnboardingConcluido(true);
   }, []);
 

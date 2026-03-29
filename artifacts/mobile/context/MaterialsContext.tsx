@@ -1,4 +1,3 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, {
   createContext,
   useCallback,
@@ -7,6 +6,7 @@ import React, {
   useState,
 } from "react";
 import { Material, materiais as initialData } from "@/data/materiais";
+import { api, getToken } from "@/lib/api";
 
 interface MaterialsContextType {
   materiais: Material[];
@@ -17,32 +17,43 @@ interface MaterialsContextType {
 
 const MaterialsContext = createContext<MaterialsContextType | null>(null);
 
-const STORAGE_KEY = "edu_bncc_saved_ids";
-
 export function MaterialsProvider({ children }: { children: React.ReactNode }) {
   const [materiais, setMateriais] = useState<Material[]>(initialData);
 
   useEffect(() => {
-    AsyncStorage.getItem(STORAGE_KEY).then((json) => {
-      if (json) {
-        const savedIds: string[] = JSON.parse(json);
+    async function loadSavedIds() {
+      try {
+        const token = await getToken();
+        if (!token) return;
+        const { savedIds } = await api.materiais.getSalvos();
         setMateriais((prev) =>
           prev.map((m) => ({ ...m, salvo: savedIds.includes(m.id) }))
         );
-      }
-    });
+      } catch {}
+    }
+    loadSavedIds();
   }, []);
 
-  const toggleSave = useCallback((id: string) => {
-    setMateriais((prev) => {
-      const updated = prev.map((m) =>
-        m.id === id ? { ...m, salvo: !m.salvo } : m
+  const toggleSave = useCallback(async (id: string) => {
+    const atual = materiais.find((m) => m.id === id);
+    const novoEstado = !(atual?.salvo ?? false);
+
+    setMateriais((prev) =>
+      prev.map((m) => (m.id === id ? { ...m, salvo: novoEstado } : m))
+    );
+
+    try {
+      if (novoEstado) {
+        await api.materiais.salvar(id);
+      } else {
+        await api.materiais.remover(id);
+      }
+    } catch {
+      setMateriais((prev) =>
+        prev.map((m) => (m.id === id ? { ...m, salvo: !novoEstado } : m))
       );
-      const savedIds = updated.filter((m) => m.salvo).map((m) => m.id);
-      AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(savedIds));
-      return updated;
-    });
-  }, []);
+    }
+  }, [materiais]);
 
   const isSaved = useCallback(
     (id: string) => materiais.find((m) => m.id === id)?.salvo ?? false,
