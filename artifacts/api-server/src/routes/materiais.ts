@@ -1,7 +1,5 @@
 import { Router, type IRouter } from "express";
-import { db } from "@workspace/db";
-import { savedMaterialsTable } from "@workspace/db";
-import { eq, and } from "drizzle-orm";
+import { supabase } from "../lib/supabase.js";
 import { authMiddleware, AuthRequest } from "../middleware/auth.js";
 import { z } from "zod";
 import { Response } from "express";
@@ -9,12 +7,17 @@ import { Response } from "express";
 const router: IRouter = Router();
 
 router.get("/materiais/salvos", authMiddleware, async (req: AuthRequest, res: Response) => {
-  const rows = await db
-    .select()
-    .from(savedMaterialsTable)
-    .where(eq(savedMaterialsTable.userId, req.userId!));
+  const { data, error } = await supabase
+    .from("saved_materials")
+    .select("material_id")
+    .eq("user_id", req.userId!);
 
-  const ids = rows.map((r) => r.materialId);
+  if (error) {
+    res.status(500).json({ error: "Erro ao buscar materiais salvos" });
+    return;
+  }
+
+  const ids = (data ?? []).map((r) => r.material_id);
   res.json({ savedIds: ids });
 });
 
@@ -28,10 +31,14 @@ router.post("/materiais/salvos", authMiddleware, async (req: AuthRequest, res: R
 
   const { materialId } = parsed.data;
 
-  await db
-    .insert(savedMaterialsTable)
-    .values({ userId: req.userId!, materialId })
-    .onConflictDoNothing();
+  const { error } = await supabase
+    .from("saved_materials")
+    .upsert({ user_id: req.userId!, material_id: materialId }, { onConflict: "user_id,material_id" });
+
+  if (error) {
+    res.status(500).json({ error: "Erro ao salvar material" });
+    return;
+  }
 
   res.status(201).json({ ok: true });
 });
@@ -39,14 +46,16 @@ router.post("/materiais/salvos", authMiddleware, async (req: AuthRequest, res: R
 router.delete("/materiais/salvos/:materialId", authMiddleware, async (req: AuthRequest, res: Response) => {
   const { materialId } = req.params;
 
-  await db
-    .delete(savedMaterialsTable)
-    .where(
-      and(
-        eq(savedMaterialsTable.userId, req.userId!),
-        eq(savedMaterialsTable.materialId, materialId),
-      ),
-    );
+  const { error } = await supabase
+    .from("saved_materials")
+    .delete()
+    .eq("user_id", req.userId!)
+    .eq("material_id", materialId);
+
+  if (error) {
+    res.status(500).json({ error: "Erro ao remover material" });
+    return;
+  }
 
   res.json({ ok: true });
 });

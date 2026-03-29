@@ -1,8 +1,6 @@
 import { Router, type IRouter } from "express";
 import bcrypt from "bcryptjs";
-import { db } from "@workspace/db";
-import { usersTable } from "@workspace/db";
-import { eq } from "drizzle-orm";
+import { supabase } from "../lib/supabase.js";
 import { generateToken, authMiddleware, AuthRequest } from "../middleware/auth.js";
 import { z } from "zod";
 import { Response } from "express";
@@ -29,13 +27,13 @@ router.post("/auth/register", async (req, res: Response) => {
 
   const { nome, email, senha } = parsed.data;
 
-  const existing = await db
-    .select()
-    .from(usersTable)
-    .where(eq(usersTable.email, email.toLowerCase()))
-    .limit(1);
+  const { data: existing } = await supabase
+    .from("users")
+    .select("id")
+    .eq("email", email.toLowerCase())
+    .maybeSingle();
 
-  if (existing.length > 0) {
+  if (existing) {
     res.status(409).json({ error: "Este e-mail já está cadastrado" });
     return;
   }
@@ -43,16 +41,22 @@ router.post("/auth/register", async (req, res: Response) => {
   const senhaHash = await bcrypt.hash(senha, 10);
   const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
-  const [user] = await db
-    .insert(usersTable)
-    .values({
+  const { data: user, error } = await supabase
+    .from("users")
+    .insert({
       id,
       nome,
       email: email.toLowerCase(),
       senha: senhaHash,
       plano: "gratuito",
     })
-    .returning();
+    .select("id, nome, email, plano, data_cadastro")
+    .single();
+
+  if (error || !user) {
+    res.status(500).json({ error: "Erro ao criar conta. Tente novamente." });
+    return;
+  }
 
   const token = generateToken(user.id);
 
@@ -63,7 +67,7 @@ router.post("/auth/register", async (req, res: Response) => {
       nome: user.nome,
       email: user.email,
       plano: user.plano,
-      dataCadastro: user.dataCadastro,
+      dataCadastro: user.data_cadastro,
     },
   });
 });
@@ -77,11 +81,11 @@ router.post("/auth/login", async (req, res: Response) => {
 
   const { email, senha } = parsed.data;
 
-  const [user] = await db
-    .select()
-    .from(usersTable)
-    .where(eq(usersTable.email, email.toLowerCase()))
-    .limit(1);
+  const { data: user } = await supabase
+    .from("users")
+    .select("id, nome, email, senha, plano, data_cadastro")
+    .eq("email", email.toLowerCase())
+    .maybeSingle();
 
   if (!user) {
     res.status(401).json({ error: "E-mail ou senha incorretos" });
@@ -103,17 +107,17 @@ router.post("/auth/login", async (req, res: Response) => {
       nome: user.nome,
       email: user.email,
       plano: user.plano,
-      dataCadastro: user.dataCadastro,
+      dataCadastro: user.data_cadastro,
     },
   });
 });
 
 router.get("/auth/me", authMiddleware, async (req: AuthRequest, res: Response) => {
-  const [user] = await db
-    .select()
-    .from(usersTable)
-    .where(eq(usersTable.id, req.userId!))
-    .limit(1);
+  const { data: user } = await supabase
+    .from("users")
+    .select("id, nome, email, plano, data_cadastro")
+    .eq("id", req.userId!)
+    .maybeSingle();
 
   if (!user) {
     res.status(404).json({ error: "Usuário não encontrado" });
@@ -125,7 +129,7 @@ router.get("/auth/me", authMiddleware, async (req: AuthRequest, res: Response) =
     nome: user.nome,
     email: user.email,
     plano: user.plano,
-    dataCadastro: user.dataCadastro,
+    dataCadastro: user.data_cadastro,
   });
 });
 
