@@ -12,3 +12,9 @@ id = "JnD7JoP8Svyep3WjBL2Ed"
 uri = "file://edubncc-frontend.tar.gz"
 type = "unspecified"
 title = "edubncc-frontend.tar.gz — Pasta do app para subir na Hostinger"
+
+[[outputs]]
+id = "mzgGHgC_k6awzoju-YT7J"
+uri = "file://edubncc-site.zip"
+type = "unspecified"
+title = "edubncc-site.zip — Arquivos do site para subir na Hostinger"
