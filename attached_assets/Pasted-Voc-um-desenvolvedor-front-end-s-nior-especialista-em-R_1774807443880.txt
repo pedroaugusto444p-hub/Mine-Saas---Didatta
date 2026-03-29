@@ -1,0 +1,509 @@
+Você é um desenvolvedor front-end sênior especialista em React Native com Expo. 
+Vou te descrever um aplicativo mobile completo chamado "Edu BNCC" e preciso que 
+você construa todo o front-end com navegação, telas, componentes e dados mockados 
+(sem backend real por enquanto). Não precisa implementar login/autenticação agora.
+
+---
+
+## VISÃO GERAL DO PRODUTO
+
+Nome do app: Edu BNCC (pode sugerir um nome mais bonito)
+Conceito: "Netflix da Educação" — plataforma de materiais didáticos prontos 
+para professoras da educação infantil (pré-escola, 4–5 anos), todos alinhados 
+à BNCC (Base Nacional Comum Curricular).
+
+A professora abre o app → vê materiais organizados por categoria visual → 
+clica numa capa → lê o código BNCC em destaque → baixa o PDF. 
+Tudo em menos de 1 minuto.
+
+---
+
+## IDENTIDADE VISUAL OBRIGATÓRIA
+
+Estilo: Lúdico, acolhedor, colorido mas profissional. Inspiração: apps modernos 
+de educação como Duolingo e Khan Academy Kids, mas com acabamento mais premium.
+
+Paleta de cores principal:
+- Primária: #6C63FF (roxo vibrante)
+- Secundária: #FF6B6B (coral/salmão)
+- Acento 1: #4ECDC4 (turquesa)
+- Acento 2: #FFE66D (amarelo suave)
+- Fundo claro: #F8F7FF
+- Fundo cards: #FFFFFF
+- Texto principal: #2D2D3A
+- Texto secundário: #6B6B80
+
+Tipografia:
+- Títulos: Nunito (700, 800) — Google Fonts
+- Corpo: Nunito Sans (400, 600) — Google Fonts
+
+REGRA DE DESIGN CRÍTICA:
+Todas as capas dos materiais e thumbnails devem usar EXCLUSIVAMENTE 
+ilustrações, ícones SVG, formas geométricas coloridas e emojis grandes. 
+NUNCA usar fotos de pessoas reais. As capas devem ser cards coloridos 
+com ícone/emoji grande centralizado + título embaixo.
+
+Border radius: generoso — 16px para cards, 12px para botões, 24px para modais.
+Sombras: suaves, coloridas (ex: box-shadow: 0 8px 24px rgba(108,99,255,0.15))
+
+---
+
+## ESTRUTURA DE NAVEGAÇÃO
+
+Usar React Navigation com Bottom Tab Navigator + Stack Navigator.
+
+BOTTOM TAB (4 abas):
+1. 🏠 Início (Home)
+2. 🔍 Buscar
+3. ❤️ Salvos
+4. 👤 Perfil
+
+---
+
+## TELAS — DESCRIÇÃO DETALHADA
+
+### TELA 1 — HOME (aba "Início")
+
+Header fixo no topo:
+- Logo do app à esquerda (texto estilizado ou ícone simples)
+- Ícone de sino (notificação) à direita
+- Abaixo do header: saudação personalizada
+  "Olá, Professora! 👋"
+  "O que você vai trabalhar hoje?"
+
+Barra de busca rápida logo abaixo (não funcional, só redireciona para aba Buscar):
+- Placeholder: "Buscar atividade, código BNCC..."
+- Ícone de lupa à esquerda
+
+SEÇÃO: Banner de destaque (hero carousel)
+- 2–3 banners deslizáveis horizontalmente
+- Cada banner: fundo colorido com gradiente, título grande, subtítulo, botão "Ver agora"
+- Banners de exemplo:
+  1. Fundo roxo: "🌟 Planejamento Semanal Completo" / "5 aulas prontas, é só imprimir"
+  2. Fundo coral: "🐣 Páscoa Planejada" / "Sequência didática especial"
+  3. Fundo turquesa: "✏️ Leitura Destravada" / "Trilha de alfabetização BNCC"
+- Indicadores de paginação (bolinhas) abaixo
+
+SEÇÃO: "Categorias" (scroll horizontal de pills/chips)
+Chips selecionáveis com ícone + texto:
+- 📅 Semanais
+- ✏️ Letramento  
+- 🌈 Sazonais
+- 🎮 Dinâmicas
+- 🔢 Matemática
+- 🎨 Arte
+
+SEÇÃO: "Planejamentos Semanais" (carrossel horizontal de cards)
+- Título da seção à esquerda + "Ver todos" à direita (link)
+- Cards de materiais (ver especificação de Card de Material abaixo)
+- 4–5 cards mockados
+
+SEÇÃO: "Novidades desta semana" (carrossel horizontal)
+- Mesma estrutura, cards diferentes
+
+SEÇÃO: "Projetos Sazonais" (carrossel horizontal)
+- Mesma estrutura
+
+SEÇÃO: "Dinâmicas Rápidas" (carrossel horizontal)
+- Mesma estrutura
+
+SEÇÃO: "Trilha: Leitura Destravada" (layout especial)
+- Card largo (full width) com fundo gradiente roxo
+- Progresso visual (ex: "3 de 8 atividades")
+- Barra de progresso colorida
+- Botão "Continuar trilha"
+
+---
+
+### COMPONENTE: CARD DE MATERIAL
+
+Tamanho: 160px de largura × 220px de altura (cards nos carrosséis)
+Estrutura:
+- Área de capa (70% do card): fundo colorido com cor única por categoria
+  + emoji/ícone grande centralizado (64px) 
+  + badge no canto superior direito com o campo de experiência BNCC (ex: "EF&EF")
+- Área inferior (30%): fundo branco
+  - Título do material (2 linhas máx, Nunito 600 13px)
+  - Código BNCC pequeno abaixo (ex: "EI03EO01" em roxo)
+  - Ícone de coração (salvar) no canto inferior direito
+
+Cores das capas por categoria:
+- Planejamentos: gradiente roxo (#6C63FF → #8B85FF)
+- Letramento: gradiente verde (#4ECDC4 → #45B7AA)
+- Sazonais: gradiente coral (#FF6B6B → #FF8E8E)
+- Dinâmicas: gradiente amarelo (#FFE66D → #FFD93D)
+- Matemática: gradiente azul (#74B9FF → #0984E3)
+- Arte: gradiente rosa (#FD79A8 → #E84393)
+
+---
+
+### DADOS MOCKADOS — MATERIAIS (usar estes exatos)
+```javascript
+const materiais = [
+  {
+    id: '1',
+    titulo: 'Planejamento Semanal — Família',
+    categoria: 'Planejamentos',
+    campoBncc: 'EO',
+    codigoBncc: 'EI03EO01',
+    descricaoBncc: 'Demonstrar empatia pelos outros, percebendo que as pessoas têm diferentes sentimentos, necessidades e maneiras de pensar e agir.',
+    emoji: '👨‍👩‍👧',
+    corFundo: '#6C63FF',
+    faixaEtaria: '4-5 anos',
+    passos: [
+      'Roda de conversa: pergunte às crianças sobre suas famílias',
+      'Leitura do livro "Minha Família é Colorida"',
+      'Atividade: desenhar os membros da família',
+      'Socialização: cada criança apresenta seu desenho',
+    ],
+    materiaisNecessarios: ['Papel sulfite', 'Giz de cera', 'Lápis colorido'],
+    tempoEstimado: '45 min',
+    pdfUrl: '#',
+    salvo: false,
+  },
+  {
+    id: '2',
+    titulo: 'Vogais — Sequência Lúdica',
+    categoria: 'Letramento',
+    campoBncc: 'EF',
+    codigoBncc: 'EI03EF01',
+    descricaoBncc: 'Expressar ideias, desejos e sentimentos sobre suas vivências por meio da linguagem oral e escrita.',
+    emoji: '✏️',
+    corFundo: '#4ECDC4',
+    faixaEtaria: '4-5 anos',
+    passos: [
+      'Apresentar cada vogal com cartaz colorido',
+      'Cantar a música das vogais',
+      'Jogo da memória com vogais',
+      'Atividade: colar figuras que começam com cada vogal',
+    ],
+    materiaisNecessarios: ['Cartazes A3', 'Revistas para recorte', 'Cola', 'Tesoura sem ponta'],
+    tempoEstimado: '50 min',
+    pdfUrl: '#',
+    salvo: true,
+  },
+  {
+    id: '3',
+    titulo: 'Páscoa Planejada — Semana Completa',
+    categoria: 'Sazonais',
+    campoBncc: 'CG',
+    codigoBncc: 'EI03CG02',
+    descricaoBncc: 'Demonstrar controle e adequação do uso de seu corpo em brincadeiras e atividades cotidianas.',
+    emoji: '🐣',
+    corFundo: '#FF6B6B',
+    faixaEtaria: '4-5 anos',
+    passos: [
+      'Contação de história: A origem da Páscoa',
+      'Pintura de ovos com tinta guache',
+      'Caça ao ovo na sala/pátio',
+      'Confecção de coelho com papel',
+    ],
+    materiaisNecessarios: ['Ovos plásticos', 'Tinta guache', 'Pincel', 'Papel crepom'],
+    tempoEstimado: '1h 20min',
+    pdfUrl: '#',
+    salvo: false,
+  },
+  {
+    id: '4',
+    titulo: '150 Dinâmicas de Integração',
+    categoria: 'Dinâmicas',
+    campoBncc: 'ETS',
+    codigoBncc: 'EI03ETS02',
+    descricaoBncc: 'Observar e explorar ambientes com curiosidade, fazendo perguntas, levantando hipóteses e buscando respostas.',
+    emoji: '🎮',
+    corFundo: '#FFE66D',
+    faixaEtaria: '4-5 anos',
+    passos: [
+      'Escolher a dinâmica conforme o objetivo do dia',
+      'Preparar o espaço com antecedência',
+      'Explicar as regras de forma lúdica',
+      'Realizar a atividade e fazer roda de conversa ao final',
+    ],
+    materiaisNecessarios: ['Varia por dinâmica', 'Ver PDF para detalhes'],
+    tempoEstimado: '20-40 min',
+    pdfUrl: '#',
+    salvo: false,
+  },
+  {
+    id: '5',
+    titulo: 'Coordenação Motora Fina — Semana 1',
+    categoria: 'Arte',
+    campoBncc: 'TS',
+    codigoBncc: 'EI03TS01',
+    descricaoBncc: 'Utilizar sons produzidos por materiais, objetos e instrumentos musicais durante brincadeiras de faz de conta.',
+    emoji: '✂️',
+    corFundo: '#FD79A8',
+    faixaEtaria: '4-5 anos',
+    passos: [
+      'Exercícios de aquecimento das mãos',
+      'Atividade de pontilhismo com cotonete',
+      'Recorte de formas geométricas',
+      'Colagem criativa com os recortes',
+    ],
+    materiaisNecessarios: ['Cotonete', 'Tinta', 'Tesoura sem ponta', 'Cola'],
+    tempoEstimado: '40 min',
+    pdfUrl: '#',
+    salvo: false,
+  },
+  {
+    id: '6',
+    titulo: 'Números 1 a 10 — Atividade Concreta',
+    categoria: 'Matemática',
+    campoBncc: 'ETS',
+    codigoBncc: 'EI03ETS03',
+    descricaoBncc: 'Identificar e selecionar fontes de informações para responder a questões sobre a natureza, seus fenômenos e sua conservação.',
+    emoji: '🔢',
+    corFundo: '#74B9FF',
+    faixaEtaria: '4-5 anos',
+    passos: [
+      'Apresentar os números com material concreto (tampinhas, pedrinhas)',
+      'Contar e agrupar objetos',
+      'Jogo: associar número à quantidade',
+      'Atividade impressa de ligar número à figura',
+    ],
+    materiaisNecessarios: ['Tampinhas coloridas', 'Dados', 'Atividade impressa'],
+    tempoEstimado: '45 min',
+    pdfUrl: '#',
+    salvo: false,
+  },
+]
+```
+
+---
+
+### TELA 2 — BUSCA (aba "Buscar")
+
+Header:
+- Título "Buscar material" 
+- Barra de busca com foco automático ao entrar na tela
+- Placeholder: "Ex: vogais, família, coordenação motora..."
+
+Seção de filtros (horizontal scrollável):
+Label "Filtrar por campo de experiência BNCC:"
+Chips dos 5 Campos de Experiência oficiais:
+- 🤝 Eu e o Outro (EO)
+- 📖 Escuta e Fala (EF)  
+- 🎨 Traços e Sons (TS)
+- 🌱 Espaço, Tempo (ETS)
+- 🔢 Quantidade e Formas (QF)
+
+Chip adicional de categoria:
+- Todos | Planejamentos | Letramento | Sazonais | Dinâmicas | Arte | Matemática
+
+Estado inicial (sem busca): 
+- Mostrar texto "Busque por tema, código BNCC ou palavra-chave"
+- Abaixo: grid 2 colunas com todos os materiais mockados
+
+Estado com busca ativa:
+- Filtrar materiais em tempo real pelo título ou código BNCC
+- Se não encontrar: ilustração simpática + "Nenhum material encontrado para '[busca]'"
+
+Resultado da busca: grid 2 colunas de cards de material
+
+---
+
+### TELA 3 — DETALHE DO MATERIAL (abre ao clicar em qualquer card)
+
+Esta tela é a mais importante do app. Deve ser impecável.
+
+Header:
+- Botão voltar (←) à esquerda
+- Ícone de coração (salvar/favoritar) à direita — funcional, muda de estado
+- Sem título no header (o título aparece na tela)
+
+Conteúdo (ScrollView):
+
+BLOCO 1 — Capa hero (fundo colorido, altura ~200px):
+- Fundo com a cor/gradiente da categoria
+- Emoji grande centralizado (96px)
+- Badge do campo de experiência no canto superior esquerdo
+
+BLOCO 2 — Código BNCC (DESTAQUE MÁXIMO):
+- Card branco com borda esquerda roxa (4px)
+- Label pequeno cinza: "Código BNCC"
+- Código em fonte grande, negrito, roxa: "EI03EO01"
+- Botão pequeno ao lado: "📋 Copiar" (copia para clipboard)
+- Abaixo: texto da habilidade BNCC completo (14px, cinza escuro)
+- Label: "Campo de experiência:" + nome do campo
+
+BLOCO 3 — Informações rápidas (3 pills lado a lado):
+- ⏱️ Tempo: "45 min"
+- 👶 Faixa: "4–5 anos"  
+- 📚 Tipo: categoria do material
+
+BLOCO 4 — Como aplicar (passo a passo):
+- Título "Como aplicar" (Nunito 700 18px)
+- Lista numerada com cada passo em card separado:
+  - Número em círculo roxo à esquerda
+  - Texto do passo à direita
+  - Espaçamento generoso entre passos
+
+BLOCO 5 — O que você vai precisar:
+- Título "Materiais necessários"
+- Lista de chips/pills com cada material
+
+BLOCO 6 — Botão de ação principal (fixo no rodapé, fora do scroll):
+- Botão largo (full width): "⬇️ Baixar PDF gratuitamente"
+- Fundo roxo (#6C63FF), texto branco, border-radius 16px, altura 56px
+- Fonte Nunito 700 16px
+- Ao clicar: mostrar um Toast/Snackbar "PDF baixado com sucesso! 📄" 
+  (simular, sem download real)
+
+---
+
+### TELA 4 — SALVOS (aba "❤️ Salvos")
+
+Header: "Meus materiais salvos"
+
+Estado vazio (quando nenhum foi favoritado):
+- Ícone grande de coração vazio
+- "Você ainda não salvou nenhum material"
+- "Toque no ❤️ em qualquer atividade para salvar"
+- Botão: "Explorar materiais" (volta para Home)
+
+Estado com salvos:
+- Grid 2 colunas dos materiais salvos (mesmos cards)
+- Contador: "3 materiais salvos"
+
+Funcionalidade: o coração deve funcionar de verdade — 
+ao salvar/dessalvar na tela de detalhe, reflete aqui.
+
+---
+
+### TELA 5 — PERFIL (aba "👤 Perfil")
+
+Esta tela é placeholder — representa a área logada, 
+mas não precisa ter autenticação funcional.
+
+Topo:
+- Avatar circular com iniciais ou emoji de professora (👩‍🏫)
+- Nome: "Professora Ana" (mockado)
+- Badge: "✨ Assinante Premium"
+
+Estatísticas:
+- 3 cards lado a lado: "12 salvos" | "8 baixados" | "3 semanas ativo"
+
+Seções de configuração (lista com ícone + texto + seta):
+- 🔔 Notificações
+- 📥 Downloads salvos
+- 💳 Minha assinatura
+- ❓ Ajuda e suporte
+- 📋 Sobre o app
+- 🚪 Sair (em vermelho)
+
+Rodapé: "Versão 1.0.0 · Edu BNCC"
+
+---
+
+### TELA 6 — "VER TODOS" (lista completa de uma categoria)
+
+Abre ao clicar em "Ver todos" nos carrosséis da Home.
+
+Header: nome da categoria (ex: "Planejamentos Semanais") + botão voltar
+
+Filtros rápidos horizontais por campo BNCC (mesmo componente da busca)
+
+Grid 2 colunas com todos os materiais daquela categoria
+Contador: "6 atividades encontradas"
+
+---
+
+## COMPONENTES GLOBAIS
+
+### Toast/Snackbar
+- Aparece na parte inferior da tela por 3 segundos
+- Fundo escuro semi-transparente com border-radius
+- Ícone ✅ + mensagem
+
+### Empty State
+- Ícone grande (emoji ou SVG simples)
+- Título e subtítulo explicativos
+- CTA opcional
+
+### Loading Skeleton
+- Cards em cinza claro animados (shimmer effect) enquanto carrega
+- Usar para simular carregamento de 1 segundo na Home
+
+---
+
+## ESTRUTURA DE ARQUIVOS SUGERIDA
+/src
+/components
+MaterialCard.jsx
+CategoryChip.jsx
+BnccBadge.jsx
+HeroCarousel.jsx
+SectionHeader.jsx
+Toast.jsx
+SkeletonCard.jsx
+/screens
+HomeScreen.jsx
+SearchScreen.jsx
+SavedScreen.jsx
+ProfileScreen.jsx
+MaterialDetailScreen.jsx
+CategoryListScreen.jsx
+/data
+materiais.js        ← dados mockados acima
+categorias.js
+camposBncc.js
+/navigation
+AppNavigator.jsx    ← Bottom Tab + Stack
+/theme
+colors.js
+fonts.js
+spacing.js
+App.jsx
+
+---
+
+## COMPORTAMENTOS E INTERAÇÕES
+
+1. Salvar material: coração fica vermelho ❤️ vs vazio 🤍. 
+   Estado compartilhado entre todas as telas (Context API ou useState no App).
+
+2. Busca em tempo real: filtrar ao digitar, sem botão de confirmar.
+
+3. Carrosséis horizontais: FlatList horizontal com snap, 
+   mostrar parte do próximo card para indicar que há mais.
+
+4. Hero carousel: auto-play a cada 4 segundos, 
+   indicadores de paginação clicáveis.
+
+5. Chips de categoria: seleção única, chip selecionado muda de cor 
+   (fundo roxo, texto branco).
+
+6. Botão "Copiar código BNCC": usar Clipboard API, 
+   mostrar Toast confirmando.
+
+7. Animação de entrada: telas deslizam suavemente (padrão React Navigation).
+
+8. Pull to refresh na Home: recarregar (simular delay de 1s).
+
+---
+
+## DEPENDÊNCIAS A INSTALAR
+```bash
+npx create-expo-app EduBNCC
+cd EduBNCC
+npx expo install react-native-screens react-native-safe-area-context
+npm install @react-navigation/native @react-navigation/bottom-tabs @react-navigation/stack
+npm install react-native-gesture-handler react-native-reanimated
+npm install expo-clipboard
+npm install expo-font @expo-google-fonts/nunito @expo-google-fonts/nunito-sans
+npm install react-native-snap-carousel
+```
+
+---
+
+## INSTRUÇÕES FINAIS
+
+- Todo texto em português brasileiro
+- Sem funcionalidades de login/cadastro (apenas o botão "Sair" no perfil, sem ação)
+- App deve rodar no Expo Go para teste imediato
+- Priorizar a tela de Detalhe do Material e a Home — são as mais importantes
+- Garantir que funciona bem em iPhone SE (375px) e telas maiores
+- Usar StyleSheet.create() do React Native (não styled-components)
+- Cores e espaçamentos sempre via theme/colors.js (não hardcoded)
+- Todos os cards de material devem ter sombra suave e border-radius 16px
+- Nunca usar imagens reais — apenas emojis, ícones SVG inline ou formas geométricas
