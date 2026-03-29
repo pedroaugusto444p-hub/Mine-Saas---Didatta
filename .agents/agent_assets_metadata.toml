@@ -18,3 +18,9 @@ id = "mzgGHgC_k6awzoju-YT7J"
 uri = "file://edubncc-site.zip"
 type = "unspecified"
 title = "edubncc-site.zip — Arquivos do site para subir na Hostinger"
+
+[[outputs]]
+id = "iYjWx8OEEbOYL1j70eksR"
+uri = "file://hostinger-build.tar.gz"
+type = "unspecified"
+title = "Build para Hostinger (hostinger-build.tar.gz)"
