@@ -11,7 +11,7 @@ export default function Root({ children }: PropsWithChildren) {
           name="viewport"
           content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover"
         />
-        <meta name="theme-color" content="#6366f1" />
+        <meta name="theme-color" content="#6C63FF" />
         <meta name="description" content="Atividades pedagógicas para professores de educação infantil baseadas na BNCC" />
 
         <link rel="manifest" href="/manifest.json" />
@@ -34,6 +34,20 @@ export default function Root({ children }: PropsWithChildren) {
                 margin: 0;
                 background-color: #ffffff;
                 -webkit-tap-highlight-color: transparent;
+              }
+            `,
+          }}
+        />
+
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              if ('serviceWorker' in navigator) {
+                window.addEventListener('load', function() {
+                  navigator.serviceWorker.register('/sw.js')
+                    .then(function(reg) { console.log('SW registered:', reg.scope); })
+                    .catch(function(err) { console.warn('SW registration failed:', err); });
+                });
               }
             `,
           }}
