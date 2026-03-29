@@ -12,6 +12,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useDownloads } from "@/context/DownloadsContext";
 import { useMaterials } from "@/context/MaterialsContext";
 import { useTheme } from "@/context/ThemeContext";
 import { useToast } from "@/context/ToastContext";
@@ -30,6 +31,7 @@ export default function MaterialDetailScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { materiais, toggleSave, isSaved } = useMaterials();
+  const { registrarDownload, isDownloaded } = useDownloads();
   const { showToast } = useToast();
   const { colors } = useTheme();
 
@@ -56,7 +58,8 @@ export default function MaterialDetailScreen() {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   };
 
-  const handleDownload = () => {
+  const handleDownload = async () => {
+    await registrarDownload(material.id);
     showToast("PDF baixado com sucesso! 📄");
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   };
@@ -170,9 +173,14 @@ export default function MaterialDetailScreen() {
           },
         ]}
       >
-        <TouchableOpacity style={[styles.downloadButton, { backgroundColor: colors.primary }]} onPress={handleDownload}>
-          <Feather name="download" size={20} color="#FFFFFF" />
-          <Text style={styles.downloadButtonText}>Baixar PDF gratuitamente</Text>
+        <TouchableOpacity
+          style={[styles.downloadButton, { backgroundColor: isDownloaded(material.id) ? colors.success ?? "#22C55E" : colors.primary }]}
+          onPress={handleDownload}
+        >
+          <Feather name={isDownloaded(material.id) ? "check" : "download"} size={20} color="#FFFFFF" />
+          <Text style={styles.downloadButtonText}>
+            {isDownloaded(material.id) ? "Já baixado — baixar novamente" : "Baixar PDF gratuitamente"}
+          </Text>
         </TouchableOpacity>
       </View>
     </View>

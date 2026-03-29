@@ -11,12 +11,13 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/context/AuthContext";
+import { useDownloads } from "@/context/DownloadsContext";
 import { useMaterials } from "@/context/MaterialsContext";
 import { useTheme } from "@/context/ThemeContext";
 import { useToast } from "@/context/ToastContext";
 
 const menuItems = [
-  { icon: "download" as const, label: "Meus downloads", badge: "3" },
+  { icon: "download" as const, label: "Meus downloads" },
   { icon: "star" as const, label: "Favoritos" },
   { icon: "book-open" as const, label: "Histórico de acessos" },
   { icon: "bell" as const, label: "Notificações" },
@@ -27,6 +28,7 @@ const menuItems = [
 export default function PerfilScreen() {
   const insets = useSafeAreaInsets();
   const { materiais, savedMateriais } = useMaterials();
+  const { totalDownloads } = useDownloads();
   const { colors, isDark, toggleTheme } = useTheme();
   const { usuario, logout } = useAuth();
   const { showToast } = useToast();
@@ -72,7 +74,7 @@ export default function PerfilScreen() {
         {[
           { num: materiais.length, lbl: "Materiais" },
           { num: savedMateriais.length, lbl: "Salvos" },
-          { num: 3, lbl: "Downloads" },
+          { num: totalDownloads, lbl: "Downloads" },
         ].map(({ num, lbl }) => (
           <View key={lbl} style={[styles.statCard, { backgroundColor: colors.cardBackground }]}>
             <Text style={[styles.statNumber, { color: colors.primary }]}>{num}</Text>

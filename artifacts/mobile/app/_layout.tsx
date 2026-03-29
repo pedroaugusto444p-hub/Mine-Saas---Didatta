@@ -15,6 +15,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
+import { DownloadsProvider } from "@/context/DownloadsContext";
 import { MaterialsProvider } from "@/context/MaterialsContext";
 import { ThemeProvider } from "@/context/ThemeContext";
 import { ToastProvider } from "@/context/ToastContext";
@@ -77,6 +78,7 @@ export default function RootLayout() {
           <AuthProvider>
             <QueryClientProvider client={queryClient}>
               <MaterialsProvider>
+                <DownloadsProvider>
                 <ToastProvider>
                   <GestureHandlerRootView style={{ flex: 1 }}>
                     <KeyboardProvider>
@@ -84,6 +86,7 @@ export default function RootLayout() {
                     </KeyboardProvider>
                   </GestureHandlerRootView>
                 </ToastProvider>
+                </DownloadsProvider>
               </MaterialsProvider>
             </QueryClientProvider>
           </AuthProvider>

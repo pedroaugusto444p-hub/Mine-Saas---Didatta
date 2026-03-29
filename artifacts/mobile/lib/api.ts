@@ -81,4 +81,15 @@ export const api = {
         method: "DELETE",
       }),
   },
+
+  downloads: {
+    getDownloads: () =>
+      request<{ downloads: { material_id: string; downloaded_at: string }[] }>("/downloads"),
+
+    registrar: (materialId: string) =>
+      request<{ ok: boolean }>("/downloads", {
+        method: "POST",
+        body: JSON.stringify({ materialId }),
+      }),
+  },
 };
