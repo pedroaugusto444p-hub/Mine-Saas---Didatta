@@ -79,13 +79,13 @@ export default function RootLayout() {
             <QueryClientProvider client={queryClient}>
               <MaterialsProvider>
                 <DownloadsProvider>
-                <ToastProvider>
-                  <GestureHandlerRootView style={{ flex: 1 }}>
-                    <KeyboardProvider>
-                      <RootLayoutNav />
-                    </KeyboardProvider>
-                  </GestureHandlerRootView>
-                </ToastProvider>
+                  <ToastProvider>
+                    <GestureHandlerRootView style={{ flex: 1 }}>
+                      <KeyboardProvider>
+                        <RootLayoutNav />
+                      </KeyboardProvider>
+                    </GestureHandlerRootView>
+                  </ToastProvider>
                 </DownloadsProvider>
               </MaterialsProvider>
             </QueryClientProvider>
