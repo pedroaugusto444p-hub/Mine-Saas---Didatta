@@ -47,7 +47,9 @@ export default function OnboardingScreen() {
 
   const goNext = async () => {
     if (currentIndex < slides.length - 1) {
-      flatRef.current?.scrollToIndex({ index: currentIndex + 1, animated: true });
+      const nextIndex = currentIndex + 1;
+      flatRef.current?.scrollToIndex({ index: nextIndex, animated: true });
+      setCurrentIndex(nextIndex);
     } else {
       await concluirOnboarding();
       router.replace("/(auth)/welcome");
