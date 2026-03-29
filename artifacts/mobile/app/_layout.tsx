@@ -15,17 +15,12 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { PwaInstallBanner } from "@/components/PwaInstallBanner";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { DownloadsProvider } from "@/context/DownloadsContext";
 import { MaterialsProvider } from "@/context/MaterialsContext";
 import { ThemeProvider } from "@/context/ThemeContext";
 import { ToastProvider } from "@/context/ToastContext";
-
-if (Platform.OS === "web" && typeof window !== "undefined" && "serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js").catch(() => {});
-  });
-}
 
 SplashScreen.preventAutoHideAsync();
 
@@ -60,6 +55,7 @@ function RootLayoutNav() {
         <Stack.Screen name="downloads" options={{ headerShown: false }} />
         <Stack.Screen name="sobre-bncc" options={{ headerShown: false }} />
       </Stack>
+      {Platform.OS === "web" && <PwaInstallBanner />}
     </>
   );
 }
