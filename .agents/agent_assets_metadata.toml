@@ -6,3 +6,9 @@ id = "C-vHHxOjO6xsmfAUt4Ghc"
 uri = "file://edubncc-hostinger.tar.gz"
 type = "unspecified"
 title = "edubncc-hostinger.tar.gz — Pacote completo para VPS"
+
+[[outputs]]
+id = "JnD7JoP8Svyep3WjBL2Ed"
+uri = "file://edubncc-frontend.tar.gz"
+type = "unspecified"
+title = "edubncc-frontend.tar.gz — Pasta do app para subir na Hostinger"
