@@ -6,7 +6,8 @@ import React, {
   useState,
 } from "react";
 import { Material, materiais as initialData } from "@/data/materiais";
-import { api, getToken } from "@/lib/api";
+import { api } from "@/lib/api";
+import { supabase } from "@/lib/supabase";
 
 interface MaterialsContextType {
   materiais: Material[];
@@ -23,8 +24,8 @@ export function MaterialsProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     async function loadSavedIds() {
       try {
-        const token = await getToken();
-        if (!token) return;
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) return;
         const { savedIds } = await api.materiais.getSalvos();
         setMateriais((prev) =>
           prev.map((m) => ({ ...m, salvo: savedIds.includes(m.id) }))
@@ -32,6 +33,15 @@ export function MaterialsProvider({ children }: { children: React.ReactNode }) {
       } catch {}
     }
     loadSavedIds();
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_IN") loadSavedIds();
+      if (event === "SIGNED_OUT") {
+        setMateriais((prev) => prev.map((m) => ({ ...m, salvo: false })));
+      }
+    });
+
+    return () => subscription.unsubscribe();
   }, []);
 
   const toggleSave = useCallback(async (id: string) => {

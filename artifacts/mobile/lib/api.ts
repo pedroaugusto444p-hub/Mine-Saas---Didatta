@@ -1,42 +1,4 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
-
-const TOKEN_KEY = "@edubncc:token";
-
-const BASE_URL =
-  process.env.EXPO_PUBLIC_API_URL ||
-  `https://${process.env.EXPO_PUBLIC_DOMAIN}/api`;
-
-export async function getToken(): Promise<string | null> {
-  return AsyncStorage.getItem(TOKEN_KEY);
-}
-
-export async function saveToken(token: string): Promise<void> {
-  await AsyncStorage.setItem(TOKEN_KEY, token);
-}
-
-export async function removeToken(): Promise<void> {
-  await AsyncStorage.removeItem(TOKEN_KEY);
-}
-
-async function request<T>(
-  path: string,
-  options: RequestInit = {}
-): Promise<T> {
-  const token = await getToken();
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-    ...(options.headers as Record<string, string>),
-  };
-  if (token) headers["Authorization"] = `Bearer ${token}`;
-
-  const res = await fetch(`${BASE_URL}${path}`, { ...options, headers });
-  const data = await res.json();
-
-  if (!res.ok) {
-    throw new Error(data.error || "Erro inesperado");
-  }
-  return data as T;
-}
+import { supabase } from "./supabase";
 
 export interface UsuarioAPI {
   id: string;
@@ -46,52 +8,143 @@ export interface UsuarioAPI {
   dataCadastro: string;
 }
 
-interface AuthResponse {
-  token: string;
-  usuario: UsuarioAPI;
+export async function getToken(): Promise<string | null> {
+  const { data } = await supabase.auth.getSession();
+  return data.session?.access_token ?? null;
+}
+
+export async function saveToken(_token: string): Promise<void> {
+  // Session is managed automatically by Supabase
+}
+
+export async function removeToken(): Promise<void> {
+  await supabase.auth.signOut();
 }
 
 export const api = {
   auth: {
-    register: (nome: string, email: string, senha: string) =>
-      request<AuthResponse>("/auth/register", {
-        method: "POST",
-        body: JSON.stringify({ nome, email, senha }),
-      }),
+    register: async (nome: string, email: string, senha: string) => {
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password: senha,
+        options: { data: { nome } },
+      });
+      if (error) throw new Error(error.message);
+      if (!data.user) throw new Error("Erro ao criar conta");
 
-    login: (email: string, senha: string) =>
-      request<AuthResponse>("/auth/login", {
-        method: "POST",
-        body: JSON.stringify({ email, senha }),
-      }),
+      await new Promise((r) => setTimeout(r, 600));
 
-    me: () => request<UsuarioAPI>("/auth/me"),
+      const usuario: UsuarioAPI = {
+        id: data.user.id,
+        nome,
+        email,
+        plano: "gratuito",
+        dataCadastro: data.user.created_at,
+      };
+      return { token: data.session?.access_token ?? "", usuario };
+    },
+
+    login: async (email: string, senha: string) => {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password: senha,
+      });
+      if (error) throw new Error("E-mail ou senha incorretos");
+
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", data.user.id)
+        .single();
+
+      const usuario: UsuarioAPI = {
+        id: data.user.id,
+        nome: profile?.nome ?? email.split("@")[0],
+        email: data.user.email!,
+        plano: profile?.plano ?? "gratuito",
+        dataCadastro: data.user.created_at,
+      };
+      return { token: data.session.access_token, usuario };
+    },
+
+    me: async () => {
+      const {
+        data: { user },
+        error,
+      } = await supabase.auth.getUser();
+      if (error || !user) throw new Error("Não autenticado");
+
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", user.id)
+        .single();
+
+      return {
+        id: user.id,
+        nome: profile?.nome ?? user.email!.split("@")[0],
+        email: user.email!,
+        plano: profile?.plano ?? "gratuito",
+        dataCadastro: user.created_at,
+      } as UsuarioAPI;
+    },
   },
 
   materiais: {
-    getSalvos: () =>
-      request<{ savedIds: string[] }>("/materiais/salvos"),
+    getSalvos: async () => {
+      const { data, error } = await supabase
+        .from("saved_materials")
+        .select("material_id");
+      if (error) throw new Error(error.message);
+      return { savedIds: (data ?? []).map((r) => r.material_id) };
+    },
 
-    salvar: (materialId: string) =>
-      request<{ ok: boolean }>("/materiais/salvos", {
-        method: "POST",
-        body: JSON.stringify({ materialId }),
-      }),
+    salvar: async (materialId: string) => {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      const { error } = await supabase
+        .from("saved_materials")
+        .upsert(
+          { user_id: user!.id, material_id: materialId },
+          { onConflict: "user_id,material_id" }
+        );
+      if (error) throw new Error(error.message);
+      return { ok: true };
+    },
 
-    remover: (materialId: string) =>
-      request<{ ok: boolean }>(`/materiais/salvos/${materialId}`, {
-        method: "DELETE",
-      }),
+    remover: async (materialId: string) => {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      const { error } = await supabase
+        .from("saved_materials")
+        .delete()
+        .eq("user_id", user!.id)
+        .eq("material_id", materialId);
+      if (error) throw new Error(error.message);
+      return { ok: true };
+    },
   },
 
   downloads: {
-    getDownloads: () =>
-      request<{ downloads: { material_id: string; downloaded_at: string }[] }>("/downloads"),
+    getDownloads: async () => {
+      const { data, error } = await supabase
+        .from("downloads")
+        .select("material_id, downloaded_at");
+      if (error) throw new Error(error.message);
+      return { downloads: data ?? [] };
+    },
 
-    registrar: (materialId: string) =>
-      request<{ ok: boolean }>("/downloads", {
-        method: "POST",
-        body: JSON.stringify({ materialId }),
-      }),
+    registrar: async (materialId: string) => {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      const { error } = await supabase
+        .from("downloads")
+        .insert({ user_id: user!.id, material_id: materialId });
+      if (error) throw new Error(error.message);
+      return { ok: true };
+    },
   },
 };

@@ -5,7 +5,8 @@ import React, {
   useEffect,
   useState,
 } from "react";
-import { api, getToken } from "@/lib/api";
+import { api } from "@/lib/api";
+import { supabase } from "@/lib/supabase";
 
 interface DownloadsContextType {
   downloadedIds: string[];
@@ -22,13 +23,20 @@ export function DownloadsProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     async function loadDownloads() {
       try {
-        const token = await getToken();
-        if (!token) return;
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) return;
         const { downloads } = await api.downloads.getDownloads();
         setDownloadedIds(downloads.map((d) => d.material_id));
       } catch {}
     }
     loadDownloads();
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_IN") loadDownloads();
+      if (event === "SIGNED_OUT") setDownloadedIds([]);
+    });
+
+    return () => subscription.unsubscribe();
   }, []);
 
   const registrarDownload = useCallback(async (materialId: string) => {
