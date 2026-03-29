@@ -10,8 +10,10 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useAuth } from "@/context/AuthContext";
 import { useMaterials } from "@/context/MaterialsContext";
 import { useTheme } from "@/context/ThemeContext";
+import { useToast } from "@/context/ToastContext";
 
 const menuItems = [
   { icon: "download" as const, label: "Meus downloads", badge: "3" },
@@ -26,7 +28,18 @@ export default function PerfilScreen() {
   const insets = useSafeAreaInsets();
   const { materiais, savedMateriais } = useMaterials();
   const { colors, isDark, toggleTheme } = useTheme();
+  const { usuario, logout } = useAuth();
+  const { showToast } = useToast();
   const topInset = Platform.OS === "web" ? 67 : insets.top;
+
+  const handleLogout = async () => {
+    await logout();
+    showToast("👋 Até logo!");
+  };
+
+  const displayName = usuario?.nome ?? "Professora";
+  const displayEmail = usuario?.email ?? "conta@escola.edu.br";
+  const firstLetter = displayName.charAt(0).toUpperCase();
 
   return (
     <ScrollView
@@ -40,17 +53,17 @@ export default function PerfilScreen() {
       <Text style={[styles.title, { color: colors.textPrimary }]}>Perfil</Text>
 
       <View style={[styles.profileCard, { backgroundColor: colors.cardBackground, borderColor: colors.border }]}>
-        <View style={[styles.avatar, { backgroundColor: colors.surfaceBackground, borderColor: colors.primary }]}>
-          <Text style={styles.avatarEmoji}>👩‍🏫</Text>
+        <View style={[styles.avatar, { backgroundColor: `${colors.primary}22`, borderColor: colors.primary }]}>
+          <Text style={[styles.avatarInitial, { color: colors.primary }]}>{firstLetter}</Text>
         </View>
         <View style={styles.profileInfo}>
-          <Text style={[styles.profileName, { color: colors.textPrimary }]}>Professora Ana</Text>
-          <Text style={[styles.profileEmail, { color: colors.textSecondary }]}>
-            ana.silva@escola.edu.br
-          </Text>
+          <Text style={[styles.profileName, { color: colors.textPrimary }]}>{displayName}</Text>
+          <Text style={[styles.profileEmail, { color: colors.textSecondary }]}>{displayEmail}</Text>
           <View style={styles.planBadge}>
             <Feather name="zap" size={12} color={colors.accent2} />
-            <Text style={styles.planText}>Plano Gratuito</Text>
+            <Text style={styles.planText}>
+              {usuario?.plano === "premium" ? "Plano Premium" : "Plano Gratuito"}
+            </Text>
           </View>
         </View>
       </View>
@@ -122,6 +135,7 @@ export default function PerfilScreen() {
 
       <TouchableOpacity
         style={[styles.logoutButton, { borderColor: colors.secondary }]}
+        onPress={handleLogout}
       >
         <Feather name="log-out" size={16} color={colors.secondary} />
         <Text style={[styles.logoutText, { color: colors.secondary }]}>Sair da conta</Text>
@@ -156,7 +170,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderWidth: 3,
   },
-  avatarEmoji: { fontSize: 36 },
+  avatarInitial: { fontSize: 32, fontWeight: "800" as const },
   profileInfo: { flex: 1 },
   profileName: { fontSize: 18, fontWeight: "800" as const, marginBottom: 2 },
   profileEmail: { fontSize: 13, marginBottom: 8 },

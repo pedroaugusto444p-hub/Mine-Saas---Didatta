@@ -1,0 +1,422 @@
+Preciso adicionar autenticação completa no app Edu BNCC que já está 
+construído em React Native com Expo. A autenticação acontece ANTES 
+de entrar no app principal — as telas de auth são separadas da 
+navegação principal (Bottom Tab Navigator).
+
+Por enquanto sem backend real — usar AsyncStorage para simular 
+persistência local. O projeto já está preparado para trocar pelo 
+Supabase depois, então separar toda lógica de auth em funções isoladas.
+
+---
+
+## FLUXO DE NAVEGAÇÃO GERAL
+
+O app deve decidir qual stack mostrar assim que abre:
+
+Abrir app → verificar se tem usuário salvo no AsyncStorage
+├── SIM → vai direto para o app principal (Bottom Tab Navigator)
+└── NÃO → vai para o stack de autenticação
+
+Stack de autenticação (AuthNavigator):
+- SplashScreen (1,5s de abertura)
+- OnboardingScreen (só na primeira vez)
+- WelcomeScreen (tela inicial com opções)
+- LoginScreen
+- RegisterScreen
+- ForgotPasswordScreen
+- CheckEmailScreen (confirmação de envio)
+- ResetPasswordScreen (nova senha)
+
+---
+
+## TELA 1 — SPLASH SCREEN (SplashScreen)
+
+Duração: 1,5 segundos, depois navega automaticamente
+
+Visual:
+- Fundo roxo (#6C63FF)
+- Logo/nome do app centralizado em branco
+- Emoji grande de livro ou estrela (🌟 ou 📚) acima do nome
+- Nome do app: "Edu BNCC" em Nunito 800 32px branco
+- Subtítulo: "Materiais prontos para sua aula" em Nunito 400 14px 
+  branco com opacidade 80%
+- Barra de progresso fina animada na parte inferior
+
+Comportamento:
+- Se primeira vez: vai para OnboardingScreen
+- Se já usou antes mas não está logado: vai para WelcomeScreen
+- Se está logado: vai para app principal
+
+---
+
+## TELA 2 — ONBOARDING (OnboardingScreen)
+
+Mostrar APENAS na primeira vez que o app é aberto.
+Salvar flag "onboarding_concluido" no AsyncStorage.
+
+3 slides deslizáveis horizontalmente (FlatList ou ScrollView horizontal 
+com pagingEnabled):
+
+Slide 1:
+- Fundo branco
+- Ilustração: emoji grande centralizado 📚 (120px) dentro de 
+  círculo roxo claro (#EEEDFE)
+- Título: "Materiais prontos\npara sua aula" (Nunito 800 26px #2D2D3A)
+- Subtítulo: "Mais de 100 atividades alinhadas à BNCC, 
+  organizadas por campo de experiência." (14px cinza)
+
+Slide 2:
+- Emoji: 🎯 (mesmo estilo)
+- Título: "Encontre em segundos"
+- Subtítulo: "Busque por tema, código BNCC ou 
+  campo de experiência. Simples assim."
+
+Slide 3:
+- Emoji: ⬇️ (mesmo estilo)
+- Título: "Baixe e aplique hoje"
+- Subtítulo: "PDFs prontos para imprimir. 
+  Código BNCC em destaque para o seu diário de classe."
+
+Navegação entre slides:
+- Indicadores de paginação (bolinhas) na parte inferior
+- Botão "Próximo" no canto inferior direito
+- No último slide: botão muda para "Começar" (fundo roxo, texto branco)
+- Link discreto "Pular" no canto superior direito (apenas slides 1 e 2)
+
+---
+
+## TELA 3 — WELCOME (WelcomeScreen)
+
+Tela inicial de autenticação — ponto de entrada principal.
+
+Visual:
+- Fundo branco
+- Topo: ilustração/emoji grande centralizado 👩‍🏫 (100px) 
+  dentro de círculo roxo claro
+- Título: "Olá, Professora!" (Nunito 800 28px #2D2D3A)
+- Subtítulo: "Acesse sua conta ou crie uma gratuitamente" 
+  (14px #6B6B80, centralizado)
+
+Botões (área inferior, empilhados verticalmente):
+- Botão 1: "Entrar na minha conta"
+  Fundo roxo (#6C63FF), texto branco, Nunito 700 16px
+  Altura 56px, border-radius 16px, largura full
+
+- Botão 2: "Criar conta grátis"
+  Fundo branco, borda roxa (#6C63FF) 2px, texto roxo
+  Mesmas dimensões
+
+- Divisor: linha fina com "ou" centralizado (cinza claro)
+
+- Botão 3: "Continuar com Google" (visual apenas, sem função real)
+  Fundo branco, borda cinza, ícone G colorido à esquerda, 
+  texto cinza escuro
+
+Rodapé discreto:
+"Ao entrar, você concorda com os Termos de Uso"
+(12px cinza claro, centralizado)
+
+---
+
+## TELA 4 — LOGIN (LoginScreen)
+
+Header:
+- Botão voltar (←) à esquerda
+- Título centralizado: "Entrar" (Nunito 700 20px)
+
+Conteúdo (ScrollView):
+
+Saudação:
+- "Bem-vinda de volta! 👋" (Nunito 800 24px #2D2D3A)
+- "Entre com seu e-mail e senha" (14px cinza)
+
+Formulário:
+
+Campo: E-mail
+- Label: "E-mail" (Nunito 600 13px #2D2D3A)
+- TextInput com ícone de envelope à esquerda
+- keyboardType="email-address"
+- autoCapitalize="none"
+- placeholder: "seu@email.com"
+- Borda normal: #E0E0E0 (1px, radius 12px)
+- Borda com foco: #6C63FF (2px)
+- Borda com erro: #FF6B6B (2px)
+
+Campo: Senha
+- Label: "Senha" (mesmo estilo)
+- TextInput com ícone de cadeado à esquerda
+- Ícone de olho à direita para mostrar/ocultar senha (toggle)
+- secureTextEntry controlado pelo toggle
+- placeholder: "Sua senha"
+
+Link "Esqueci minha senha" alinhado à direita, abaixo do campo senha:
+- "Esqueci minha senha" (13px roxo #6C63FF)
+- Navega para ForgotPasswordScreen
+
+Botão principal: "Entrar"
+- Fundo roxo, texto branco, full width, altura 56px, radius 16px
+- Estado de loading: ActivityIndicator branco + "Entrando..." 
+  (desabilitar botão durante loading)
+
+Validação (mostrar erros abaixo de cada campo):
+- E-mail vazio: "Informe seu e-mail"
+- E-mail inválido (sem @ ou .): "E-mail inválido"
+- Senha vazia: "Informe sua senha"
+- Senha < 6 caracteres: "Senha deve ter pelo menos 6 caracteres"
+- Login incorreto (e-mail/senha não batem): Toast vermelho 
+  "E-mail ou senha incorretos"
+
+Simulação de login (sem backend):
+- Buscar no AsyncStorage se existe usuário com aquele e-mail
+- Se senha bater: salvar sessão e ir para app principal
+- Se não bater: mostrar erro
+
+Rodapé:
+"Não tem conta? Criar conta grátis" 
+(14px cinza + "Criar conta grátis" em roxo clicável → RegisterScreen)
+
+---
+
+## TELA 5 — CADASTRO (RegisterScreen)
+
+Header:
+- Botão voltar (←)
+- Título: "Criar conta"
+
+Conteúdo (ScrollView):
+
+Saudação:
+- "Vamos começar! 🎉" (Nunito 800 24px)
+- "Crie sua conta em menos de 1 minuto" (14px cinza)
+
+Formulário:
+
+Campo: Nome completo
+- Label: "Seu nome"
+- Ícone de pessoa à esquerda
+- placeholder: "Ex: Ana Souza"
+- autoCapitalize="words"
+
+Campo: E-mail
+- Label: "E-mail"
+- Mesmas regras do login
+
+Campo: Senha
+- Label: "Senha"
+- Toggle mostrar/ocultar
+- placeholder: "Crie uma senha segura"
+- Abaixo do campo: indicador de força da senha (fraca/média/forte)
+  Baseado em:
+  - Fraca (< 6 chars): barra vermelha curta + "Senha fraca"
+  - Média (6-8 chars ou só letras/números): barra amarela média + "Senha média"  
+  - Forte (8+ chars com letras e números): barra verde longa + "Senha forte"
+
+Campo: Confirmar senha
+- Label: "Confirmar senha"
+- Toggle mostrar/ocultar
+- placeholder: "Repita sua senha"
+
+Checkbox (obrigatório):
+- "Li e aceito os Termos de Uso e Política de Privacidade"
+- Link sublinhado nos termos (abrir modal simples com texto fictício)
+- Checkbox customizado: quadrado roxo com ✓ branco quando marcado
+
+Botão principal: "Criar minha conta"
+- Mesmo estilo do login
+- Loading: "Criando conta..."
+
+Validação:
+- Nome vazio: "Informe seu nome"
+- Nome < 3 caracteres: "Nome muito curto"
+- E-mail inválido: "E-mail inválido"
+- E-mail já cadastrado: Toast "E-mail já cadastrado. Faça login."
+- Senha < 6 chars: "Senha deve ter pelo menos 6 caracteres"
+- Senhas diferentes: "As senhas não coincidem"
+- Checkbox não marcado: "Aceite os termos para continuar"
+
+Ao cadastrar com sucesso (simulado):
+- Salvar usuário no AsyncStorage: 
+  { id, nome, email, senha, dataCadastro, plano: 'gratuito' }
+- Salvar sessão ativa
+- Mostrar Toast verde "Conta criada com sucesso! 🎉"
+- Navegar para app principal
+
+Rodapé:
+"Já tem conta? Entrar" (mesmo estilo)
+
+---
+
+## TELA 6 — ESQUECI MINHA SENHA (ForgotPasswordScreen)
+
+Header:
+- Botão voltar (←)
+- Título: "Recuperar senha"
+
+Conteúdo:
+
+Ilustração:
+- Emoji 🔐 (80px) dentro de círculo roxo claro
+- centralizado no topo
+
+Texto explicativo:
+- Título: "Esqueceu sua senha?" (Nunito 800 24px)
+- Subtítulo: "Informe seu e-mail cadastrado e enviaremos 
+  um link para criar uma nova senha." (14px cinza, centralizado)
+
+Campo: E-mail
+- Mesmo estilo dos outros campos
+- placeholder: "seu@email.com"
+
+Botão: "Enviar link de recuperação"
+- Mesmo estilo
+- Loading: "Enviando..."
+
+Validação:
+- E-mail vazio: "Informe seu e-mail"
+- E-mail inválido: erro no campo
+- E-mail não cadastrado: Toast "E-mail não encontrado"
+- E-mail válido e cadastrado: navegar para CheckEmailScreen
+
+Simulação: verificar no AsyncStorage se o e-mail existe.
+Se existir, navegar para CheckEmailScreen passando o e-mail como parâmetro.
+
+---
+
+## TELA 7 — VERIFIQUE SEU E-MAIL (CheckEmailScreen)
+
+Tela de confirmação após solicitar recuperação de senha.
+
+Sem header (tela limpa, sem voltar — usar botão próprio).
+
+Conteúdo centralizado verticalmente:
+
+- Emoji grande: ✉️ (100px) dentro de círculo turquesa claro (#E1F5EE)
+- Título: "Verifique seu e-mail!" (Nunito 800 26px)
+- Subtítulo: 
+  "Enviamos um link de recuperação para\n[email@exemplo.com]"
+  (o e-mail em roxo negrito)
+- Texto auxiliar (13px cinza):
+  "Não esqueça de verificar a pasta de spam 
+   caso não encontre o e-mail."
+
+Botão principal: "Já redefiní minha senha — Entrar"
+→ Navega para LoginScreen (limpando o stack)
+
+Link discreto abaixo:
+"Não recebi o e-mail" → volta para ForgotPasswordScreen
+
+Timer de reenvio (simulado):
+- "Reenviar e-mail em 60s" (contagem regressiva)
+- Quando chegar a 0: "Reenviar e-mail" (clicável, reinicia contador)
+
+---
+
+## TELA 8 — REDEFINIR SENHA (ResetPasswordScreen)
+
+Na simulação sem backend, essa tela é acessada pelo botão 
+"Já redefiní minha senha" na CheckEmailScreen — 
+ou pode ser acessada via link deep link no futuro.
+
+Header:
+- Botão voltar (←)
+- Título: "Nova senha"
+
+Conteúdo:
+
+- Emoji: 🔑 (80px) no círculo roxo claro
+- Título: "Crie uma nova senha" (Nunito 800 24px)
+- Subtítulo: "Sua nova senha deve ter pelo menos 6 caracteres" (14px cinza)
+
+Campo: Nova senha
+- Toggle mostrar/ocultar
+- Indicador de força (igual ao cadastro)
+
+Campo: Confirmar nova senha
+- Toggle mostrar/ocultar
+
+Botão: "Salvar nova senha"
+- Loading: "Salvando..."
+
+Validação:
+- Senha < 6 chars: "Senha muito curta"
+- Senhas diferentes: "As senhas não coincidem"
+
+Ao salvar com sucesso:
+- Atualizar senha no AsyncStorage
+- Toast verde "Senha atualizada com sucesso! ✅"
+- Navegar para LoginScreen (limpando stack)
+
+---
+
+## COMPONENTES COMPARTILHADOS DE AUTH
+
+AuthInput (componente reutilizável):
+- Props: label, placeholder, icon, value, onChangeText, 
+  error, secureTextEntry, toggleSecure, keyboardType
+- Estrutura: label acima + container com ícone esquerdo + 
+  input + ícone direito (olho) + mensagem de erro abaixo
+- Animação: borda muda de cor suavemente com foco (Animated API)
+
+AuthButton (componente reutilizável):
+- Props: title, onPress, loading, variant ('primary' | 'outline')
+- Primary: fundo roxo, texto branco
+- Outline: fundo branco, borda roxa, texto roxo
+- Loading: ActivityIndicator + texto de loading
+- Desabilitado durante loading (opacity 0.7)
+
+PasswordStrengthBar:
+- Props: password
+- Calcula força e retorna barra colorida + texto
+
+SocialButton:
+- Props: provider ('google'), onPress
+- Visual com ícone + texto, apenas estético por enquanto
+
+---
+
+## GERENCIAMENTO DE AUTH (AuthContext)
+
+Criar /src/context/AuthContext.js:
+```javascript
+// Estado global de autenticação
+// Funções disponíveis:
+// - login(email, senha) → Promise<{sucesso, erro}>
+// - cadastrar(nome, email, senha) → Promise<{sucesso, erro}>
+// - logout() → limpa sessão e vai para WelcomeScreen
+// - recuperarSenha(email) → Promise<{sucesso, erro}>
+// - redefinirSenha(email, novaSenha) → Promise<{sucesso, erro}>
+// - usuario → objeto com dados do usuário logado (ou null)
+// - carregando → boolean (verificando sessão no AsyncStorage)
+
+// Armazenamento no AsyncStorage:
+// '@edubncc:usuarios' → array de usuários cadastrados
+// '@edubncc:sessao' → usuário logado atualmente
+// '@edubncc:onboarding' → boolean se onboarding foi visto
+```
+
+Envolver App.jsx com AuthContext.Provider.
+O AppNavigator usa o estado do AuthContext para decidir 
+qual stack mostrar (Auth ou App principal).
+
+---
+
+## INTEGRAÇÃO COM O APP PRINCIPAL
+
+No AppNavigator.jsx atual, adicionar lógica de roteamento:
+```javascript
+// Se carregando: mostrar SplashScreen
+// Se usuario === null: mostrar AuthNavigator  
+// Se usuario !== null: mostrar MainNavigator (Bottom Tabs atual)
+```
+
+Na tela de Perfil já existente, atualizar:
+- Mostrar nome e e-mail reais do usuário logado (do AuthContext)
+- Botão "Sair" chamar a função logout() do AuthContext
+  com Alert de confirmação:
+  "Sair da conta?"
+  "Você precisará entrar novamente."
+  Botões: "Cancelar" | "Sair" (vermelho)
+
+---
+
+## ESTRUTURA DE ARQUIVOS A ADICIONAR
