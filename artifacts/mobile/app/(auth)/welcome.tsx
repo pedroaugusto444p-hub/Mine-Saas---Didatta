@@ -55,25 +55,6 @@ export default function WelcomeScreen() {
           </Text>
         </TouchableOpacity>
 
-        <View style={styles.dividerRow}>
-          <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
-          <Text style={[styles.dividerText, { color: colors.textLight }]}>ou</Text>
-          <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
-        </View>
-
-        <TouchableOpacity
-          style={[
-            styles.googleBtn,
-            { backgroundColor: colors.cardBackground, borderColor: colors.border },
-          ]}
-          activeOpacity={0.85}
-        >
-          <Text style={styles.googleIcon}>G</Text>
-          <Text style={[styles.googleText, { color: colors.textPrimary }]}>
-            Continuar com Google
-          </Text>
-        </TouchableOpacity>
-
         <Text style={[styles.terms, { color: colors.textLight }]}>
           Ao entrar, você concorda com os Termos de Uso
         </Text>
@@ -127,24 +108,5 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   outlineBtnText: { fontSize: 16, fontWeight: "700" as const },
-  dividerRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  dividerLine: { flex: 1, height: 1 },
-  dividerText: { fontSize: 13, fontWeight: "600" as const },
-  googleBtn: {
-    height: 56,
-    borderRadius: 16,
-    borderWidth: 1.5,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 10,
-  },
-  googleIcon: {
-    fontSize: 18,
-    fontWeight: "800" as const,
-    color: "#4285F4",
-    fontFamily: "sans-serif",
-  },
-  googleText: { fontSize: 15, fontWeight: "600" as const },
   terms: { fontSize: 12, textAlign: "center", marginTop: 4, marginBottom: 8 },
 });
