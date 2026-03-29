@@ -1,4 +1,5 @@
 import { Feather } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 import React from "react";
 import {
   Platform,
@@ -16,16 +17,8 @@ import { useMaterials } from "@/context/MaterialsContext";
 import { useTheme } from "@/context/ThemeContext";
 import { useToast } from "@/context/ToastContext";
 
-const menuItems = [
-  { icon: "download" as const, label: "Meus downloads" },
-  { icon: "star" as const, label: "Favoritos" },
-  { icon: "book-open" as const, label: "Histórico de acessos" },
-  { icon: "bell" as const, label: "Notificações" },
-  { icon: "help-circle" as const, label: "Ajuda e suporte" },
-  { icon: "info" as const, label: "Sobre o Edu BNCC" },
-];
-
 export default function PerfilScreen() {
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   const { materiais, savedMateriais } = useMaterials();
   const { totalDownloads } = useDownloads();
@@ -33,6 +26,14 @@ export default function PerfilScreen() {
   const { usuario, logout } = useAuth();
   const { showToast } = useToast();
   const topInset = Platform.OS === "web" ? 67 : insets.top;
+
+  const menuItems = [
+    { icon: "download" as const, label: "Meus downloads", onPress: () => router.push("/downloads" as any) },
+    { icon: "heart" as const, label: "Favoritos", onPress: () => router.push("/(tabs)/salvos" as any) },
+    { icon: "info" as const, label: "Sobre a BNCC", onPress: () => router.push("/sobre-bncc" as any) },
+    { icon: "bell" as const, label: "Notificações", onPress: () => showToast("Em breve! 🔔") },
+    { icon: "help-circle" as const, label: "Ajuda e suporte", onPress: () => showToast("Em breve! 🛠️") },
+  ];
 
   const handleLogout = async () => {
     await logout();
@@ -113,6 +114,8 @@ export default function PerfilScreen() {
         {menuItems.map((item, idx) => (
           <TouchableOpacity
             key={item.label}
+            onPress={item.onPress}
+            activeOpacity={0.7}
             style={[
               styles.menuItem,
               { borderBottomColor: colors.border },
@@ -123,14 +126,7 @@ export default function PerfilScreen() {
               <Feather name={item.icon} size={18} color={colors.primary} />
             </View>
             <Text style={[styles.menuLabel, { color: colors.textPrimary }]}>{item.label}</Text>
-            <View style={styles.menuRight}>
-              {item.badge && (
-                <View style={[styles.badge, { backgroundColor: colors.secondary }]}>
-                  <Text style={styles.badgeText}>{item.badge}</Text>
-                </View>
-              )}
-              <Feather name="chevron-right" size={16} color={colors.textLight} />
-            </View>
+            <Feather name="chevron-right" size={16} color={colors.textLight} />
           </TouchableOpacity>
         ))}
       </View>

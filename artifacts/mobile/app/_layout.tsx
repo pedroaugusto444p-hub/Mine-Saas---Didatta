@@ -50,6 +50,8 @@ function RootLayoutNav() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="(auth)" options={{ headerShown: false, animation: "fade" }} />
         <Stack.Screen name="material/[id]" options={{ headerShown: false }} />
+        <Stack.Screen name="downloads" options={{ headerShown: false }} />
+        <Stack.Screen name="sobre-bncc" options={{ headerShown: false }} />
       </Stack>
     </>
   );
