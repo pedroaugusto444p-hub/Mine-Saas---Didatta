@@ -18,7 +18,18 @@
     },
     "android": {},
     "web": {
-      "favicon": "./assets/images/icon.png"
+      "favicon": "./assets/images/icon.png",
+      "bundler": "metro",
+      "output": "static",
+      "name": "Edu BNCC",
+      "shortName": "Edu BNCC",
+      "description": "Atividades pedagógicas para professores de educação infantil baseadas na BNCC",
+      "themeColor": "#6366f1",
+      "backgroundColor": "#ffffff",
+      "display": "standalone",
+      "orientation": "portrait",
+      "lang": "pt-BR",
+      "startUrl": "/"
     },
     "plugins": [
       [
