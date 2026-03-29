@@ -4,13 +4,14 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Colors from "@/constants/colors";
 import { useMaterials } from "@/context/MaterialsContext";
+import { useTheme } from "@/context/ThemeContext";
 
 const menuItems = [
   { icon: "download" as const, label: "Meus downloads", badge: "3" },
@@ -24,117 +25,124 @@ const menuItems = [
 export default function PerfilScreen() {
   const insets = useSafeAreaInsets();
   const { materiais, savedMateriais } = useMaterials();
+  const { colors, isDark, toggleTheme } = useTheme();
   const topInset = Platform.OS === "web" ? 67 : insets.top;
 
   return (
     <ScrollView
-      style={styles.container}
+      style={[styles.container, { backgroundColor: colors.background }]}
       contentContainerStyle={[
         styles.content,
         { paddingTop: topInset + 12, paddingBottom: Platform.OS === "web" ? 120 : 100 },
       ]}
       showsVerticalScrollIndicator={false}
     >
-      <Text style={styles.title}>Perfil</Text>
+      <Text style={[styles.title, { color: colors.textPrimary }]}>Perfil</Text>
 
-      <View style={styles.profileCard}>
-        <View style={styles.avatar}>
+      <View style={[styles.profileCard, { backgroundColor: colors.cardBackground, borderColor: colors.border }]}>
+        <View style={[styles.avatar, { backgroundColor: colors.surfaceBackground, borderColor: colors.primary }]}>
           <Text style={styles.avatarEmoji}>👩‍🏫</Text>
         </View>
         <View style={styles.profileInfo}>
-          <Text style={styles.profileName}>Professora Ana</Text>
-          <Text style={styles.profileEmail}>ana.silva@escola.edu.br</Text>
+          <Text style={[styles.profileName, { color: colors.textPrimary }]}>Professora Ana</Text>
+          <Text style={[styles.profileEmail, { color: colors.textSecondary }]}>
+            ana.silva@escola.edu.br
+          </Text>
           <View style={styles.planBadge}>
-            <Feather name="zap" size={12} color={Colors.accent2} />
+            <Feather name="zap" size={12} color={colors.accent2} />
             <Text style={styles.planText}>Plano Gratuito</Text>
           </View>
         </View>
       </View>
 
       <View style={styles.statsRow}>
-        <View style={styles.statCard}>
-          <Text style={styles.statNumber}>{materiais.length}</Text>
-          <Text style={styles.statLabel}>Materiais</Text>
-        </View>
-        <View style={styles.statCard}>
-          <Text style={styles.statNumber}>{savedMateriais.length}</Text>
-          <Text style={styles.statLabel}>Salvos</Text>
-        </View>
-        <View style={styles.statCard}>
-          <Text style={styles.statNumber}>3</Text>
-          <Text style={styles.statLabel}>Downloads</Text>
-        </View>
+        {[
+          { num: materiais.length, lbl: "Materiais" },
+          { num: savedMateriais.length, lbl: "Salvos" },
+          { num: 3, lbl: "Downloads" },
+        ].map(({ num, lbl }) => (
+          <View key={lbl} style={[styles.statCard, { backgroundColor: colors.cardBackground }]}>
+            <Text style={[styles.statNumber, { color: colors.primary }]}>{num}</Text>
+            <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{lbl}</Text>
+          </View>
+        ))}
       </View>
 
-      <View style={styles.premiumCard}>
+      <View style={[styles.premiumCard, { backgroundColor: colors.primary }]}>
         <View>
           <Text style={styles.premiumTitle}>🚀 Desbloqueie tudo!</Text>
-          <Text style={styles.premiumText}>
-            Acesso ilimitado a +500 materiais BNCC
-          </Text>
+          <Text style={styles.premiumText}>Acesso ilimitado a +500 materiais BNCC</Text>
         </View>
         <TouchableOpacity style={styles.premiumButton}>
-          <Text style={styles.premiumButtonText}>Ver planos</Text>
+          <Text style={[styles.premiumButtonText, { color: colors.primary }]}>Ver planos</Text>
         </TouchableOpacity>
       </View>
 
-      <Text style={styles.sectionTitle}>Configurações</Text>
-      <View style={styles.menu}>
+      <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>Configurações</Text>
+      <View style={[styles.menu, { backgroundColor: colors.cardBackground }]}>
+        <View style={[styles.menuItem, { borderBottomColor: colors.border }]}>
+          <View style={[styles.menuIcon, { backgroundColor: `${colors.primary}18` }]}>
+            <Feather name={isDark ? "sun" : "moon"} size={18} color={colors.primary} />
+          </View>
+          <Text style={[styles.menuLabel, { color: colors.textPrimary }]}>
+            {isDark ? "Modo Claro" : "Modo Escuro"}
+          </Text>
+          <Switch
+            value={isDark}
+            onValueChange={toggleTheme}
+            trackColor={{ false: colors.border, true: `${colors.primary}80` }}
+            thumbColor={isDark ? colors.primary : colors.textLight}
+          />
+        </View>
+
         {menuItems.map((item, idx) => (
           <TouchableOpacity
             key={item.label}
             style={[
               styles.menuItem,
+              { borderBottomColor: colors.border },
               idx === menuItems.length - 1 && styles.menuItemLast,
             ]}
           >
-            <View style={styles.menuIcon}>
-              <Feather name={item.icon} size={18} color={Colors.primary} />
+            <View style={[styles.menuIcon, { backgroundColor: `${colors.primary}18` }]}>
+              <Feather name={item.icon} size={18} color={colors.primary} />
             </View>
-            <Text style={styles.menuLabel}>{item.label}</Text>
+            <Text style={[styles.menuLabel, { color: colors.textPrimary }]}>{item.label}</Text>
             <View style={styles.menuRight}>
               {item.badge && (
-                <View style={styles.badge}>
+                <View style={[styles.badge, { backgroundColor: colors.secondary }]}>
                   <Text style={styles.badgeText}>{item.badge}</Text>
                 </View>
               )}
-              <Feather name="chevron-right" size={16} color={Colors.textLight} />
+              <Feather name="chevron-right" size={16} color={colors.textLight} />
             </View>
           </TouchableOpacity>
         ))}
       </View>
 
-      <TouchableOpacity style={styles.logoutButton}>
-        <Feather name="log-out" size={16} color={Colors.secondary} />
-        <Text style={styles.logoutText}>Sair da conta</Text>
+      <TouchableOpacity
+        style={[styles.logoutButton, { borderColor: colors.secondary }]}
+      >
+        <Feather name="log-out" size={16} color={colors.secondary} />
+        <Text style={[styles.logoutText, { color: colors.secondary }]}>Sair da conta</Text>
       </TouchableOpacity>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
-  content: {
-    paddingHorizontal: 20,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: "800" as const,
-    color: Colors.textPrimary,
-    marginBottom: 20,
-  },
+  container: { flex: 1 },
+  content: { paddingHorizontal: 20 },
+  title: { fontSize: 24, fontWeight: "800" as const, marginBottom: 20 },
   profileCard: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: Colors.cardBackground,
     borderRadius: 20,
     padding: 16,
     marginBottom: 16,
     gap: 16,
-    shadowColor: Colors.primary,
+    borderWidth: 1,
+    shadowColor: "#6C63FF",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.08,
     shadowRadius: 12,
@@ -144,29 +152,14 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: Colors.background,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 3,
-    borderColor: Colors.primary,
   },
-  avatarEmoji: {
-    fontSize: 36,
-  },
-  profileInfo: {
-    flex: 1,
-  },
-  profileName: {
-    fontSize: 18,
-    fontWeight: "800" as const,
-    color: Colors.textPrimary,
-    marginBottom: 2,
-  },
-  profileEmail: {
-    fontSize: 13,
-    color: Colors.textSecondary,
-    marginBottom: 8,
-  },
+  avatarEmoji: { fontSize: 36 },
+  profileInfo: { flex: 1 },
+  profileName: { fontSize: 18, fontWeight: "800" as const, marginBottom: 2 },
+  profileEmail: { fontSize: 13, marginBottom: 8 },
   planBadge: {
     flexDirection: "row",
     alignItems: "center",
@@ -177,41 +170,22 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 8,
   },
-  planText: {
-    fontSize: 11,
-    fontWeight: "700" as const,
-    color: "#B8960A",
-  },
-  statsRow: {
-    flexDirection: "row",
-    gap: 12,
-    marginBottom: 20,
-  },
+  planText: { fontSize: 11, fontWeight: "700" as const, color: "#B8960A" },
+  statsRow: { flexDirection: "row", gap: 12, marginBottom: 20 },
   statCard: {
     flex: 1,
-    backgroundColor: Colors.cardBackground,
     borderRadius: 16,
     padding: 14,
     alignItems: "center",
-    shadowColor: Colors.primary,
+    shadowColor: "#6C63FF",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06,
     shadowRadius: 8,
     elevation: 2,
   },
-  statNumber: {
-    fontSize: 24,
-    fontWeight: "800" as const,
-    color: Colors.primary,
-    marginBottom: 4,
-  },
-  statLabel: {
-    fontSize: 12,
-    color: Colors.textSecondary,
-    fontWeight: "600" as const,
-  },
+  statNumber: { fontSize: 24, fontWeight: "800" as const, marginBottom: 4 },
+  statLabel: { fontSize: 12, fontWeight: "600" as const },
   premiumCard: {
-    backgroundColor: Colors.primary,
     borderRadius: 20,
     padding: 18,
     flexDirection: "row",
@@ -219,42 +193,20 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 24,
   },
-  premiumTitle: {
-    fontSize: 16,
-    fontWeight: "800" as const,
-    color: Colors.white,
-    marginBottom: 4,
-  },
-  premiumText: {
-    fontSize: 12,
-    color: "rgba(255,255,255,0.8)",
-  },
-  premiumButton: {
-    backgroundColor: Colors.white,
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-  },
-  premiumButtonText: {
-    color: Colors.primary,
-    fontSize: 13,
-    fontWeight: "700" as const,
-  },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: "700" as const,
-    color: Colors.textPrimary,
-    marginBottom: 12,
-  },
+  premiumTitle: { fontSize: 16, fontWeight: "800" as const, color: "#FFFFFF", marginBottom: 4 },
+  premiumText: { fontSize: 12, color: "rgba(255,255,255,0.8)" },
+  premiumButton: { backgroundColor: "#FFFFFF", borderRadius: 12, paddingHorizontal: 16, paddingVertical: 10 },
+  premiumButtonText: { fontSize: 13, fontWeight: "700" as const },
+  sectionTitle: { fontSize: 16, fontWeight: "700" as const, marginBottom: 12 },
   menu: {
-    backgroundColor: Colors.cardBackground,
     borderRadius: 20,
     marginBottom: 20,
-    shadowColor: Colors.primary,
+    shadowColor: "#6C63FF",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06,
     shadowRadius: 8,
     elevation: 2,
+    overflow: "hidden",
   },
   menuItem: {
     flexDirection: "row",
@@ -262,44 +214,26 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
     gap: 12,
   },
-  menuItemLast: {
-    borderBottomWidth: 0,
-  },
+  menuItemLast: { borderBottomWidth: 0 },
   menuIcon: {
     width: 36,
     height: 36,
     borderRadius: 10,
-    backgroundColor: "rgba(108,99,255,0.1)",
     alignItems: "center",
     justifyContent: "center",
   },
-  menuLabel: {
-    flex: 1,
-    fontSize: 15,
-    color: Colors.textPrimary,
-    fontWeight: "500" as const,
-  },
-  menuRight: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
+  menuLabel: { flex: 1, fontSize: 15, fontWeight: "500" as const },
+  menuRight: { flexDirection: "row", alignItems: "center", gap: 8 },
   badge: {
-    backgroundColor: Colors.secondary,
     borderRadius: 10,
     paddingHorizontal: 8,
     paddingVertical: 2,
     minWidth: 20,
     alignItems: "center",
   },
-  badgeText: {
-    color: Colors.white,
-    fontSize: 11,
-    fontWeight: "700" as const,
-  },
+  badgeText: { color: "#FFFFFF", fontSize: 11, fontWeight: "700" as const },
   logoutButton: {
     flexDirection: "row",
     alignItems: "center",
@@ -308,12 +242,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: 14,
     borderWidth: 1.5,
-    borderColor: Colors.secondary,
     backgroundColor: "rgba(255,107,107,0.06)",
   },
-  logoutText: {
-    color: Colors.secondary,
-    fontSize: 15,
-    fontWeight: "700" as const,
-  },
+  logoutText: { fontSize: 15, fontWeight: "700" as const },
 });

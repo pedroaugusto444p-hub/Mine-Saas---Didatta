@@ -4,9 +4,8 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
-  View,
 } from "react-native";
-import Colors from "@/constants/colors";
+import { useTheme } from "@/context/ThemeContext";
 
 const categories = [
   { label: "Semanais", emoji: "📅" },
@@ -19,6 +18,7 @@ const categories = [
 
 export default function CategoryChips() {
   const [selected, setSelected] = useState<string | null>(null);
+  const { colors } = useTheme();
 
   return (
     <ScrollView
@@ -31,11 +31,15 @@ export default function CategoryChips() {
         return (
           <TouchableOpacity
             key={cat.label}
-            style={[styles.chip, isSelected && styles.chipSelected]}
+            style={[
+              styles.chip,
+              { backgroundColor: colors.cardBackground, borderColor: colors.border },
+              isSelected && { backgroundColor: colors.primary, borderColor: colors.primary },
+            ]}
             onPress={() => setSelected(isSelected ? null : cat.label)}
           >
             <Text style={styles.chipEmoji}>{cat.emoji}</Text>
-            <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>
+            <Text style={[styles.chipText, { color: colors.textSecondary }, isSelected && { color: colors.white }]}>
               {cat.label}
             </Text>
           </TouchableOpacity>
@@ -46,11 +50,7 @@ export default function CategoryChips() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    paddingHorizontal: 20,
-    gap: 8,
-    paddingBottom: 4,
-  },
+  container: { paddingHorizontal: 20, gap: 8, paddingBottom: 4 },
   chip: {
     flexDirection: "row",
     alignItems: "center",
@@ -58,23 +58,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 24,
-    backgroundColor: Colors.cardBackground,
     borderWidth: 1.5,
-    borderColor: Colors.border,
   },
-  chipSelected: {
-    backgroundColor: Colors.primary,
-    borderColor: Colors.primary,
-  },
-  chipEmoji: {
-    fontSize: 14,
-  },
-  chipText: {
-    fontSize: 13,
-    fontWeight: "600" as const,
-    color: Colors.textSecondary,
-  },
-  chipTextSelected: {
-    color: Colors.white,
-  },
+  chipEmoji: { fontSize: 14 },
+  chipText: { fontSize: 13, fontWeight: "600" as const },
 });

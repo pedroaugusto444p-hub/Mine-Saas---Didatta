@@ -12,13 +12,14 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import MaterialCard from "@/components/MaterialCard";
-import Colors from "@/constants/colors";
 import { useMaterials } from "@/context/MaterialsContext";
+import { useTheme } from "@/context/ThemeContext";
 import { CAMPOS_EXPERIENCIA, CATEGORIAS } from "@/data/materiais";
 
 export default function BuscarScreen() {
   const insets = useSafeAreaInsets();
   const { materiais } = useMaterials();
+  const { colors } = useTheme();
   const [query, setQuery] = useState("");
   const [selectedCampo, setSelectedCampo] = useState<string | null>(null);
   const [selectedCat, setSelectedCat] = useState<string>("Todos");
@@ -40,22 +41,22 @@ export default function BuscarScreen() {
   const topInset = Platform.OS === "web" ? 67 : insets.top;
 
   return (
-    <View style={[styles.container, { paddingTop: topInset + 12 }]}>
-      <Text style={styles.title}>Buscar material</Text>
+    <View style={[styles.container, { backgroundColor: colors.background, paddingTop: topInset + 12 }]}>
+      <Text style={[styles.title, { color: colors.textPrimary }]}>Buscar material</Text>
 
-      <View style={styles.searchBar}>
-        <Feather name="search" size={18} color={Colors.textLight} />
+      <View style={[styles.searchBar, { backgroundColor: colors.cardBackground, borderColor: colors.border }]}>
+        <Feather name="search" size={18} color={colors.textLight} />
         <TextInput
-          style={styles.input}
+          style={[styles.input, { color: colors.textPrimary }]}
           placeholder="Ex: vogais, família, coordenação motora..."
-          placeholderTextColor={Colors.textLight}
+          placeholderTextColor={colors.textLight}
           value={query}
           onChangeText={setQuery}
           autoCapitalize="none"
         />
         {query.length > 0 && (
           <TouchableOpacity onPress={() => setQuery("")}>
-            <Feather name="x" size={18} color={Colors.textLight} />
+            <Feather name="x" size={18} color={colors.textLight} />
           </TouchableOpacity>
         )}
       </View>
@@ -66,20 +67,20 @@ export default function BuscarScreen() {
         contentContainerStyle={styles.filtersRow}
         style={styles.filtersScroll}
       >
-        <Text style={styles.filterLabel}>Campo BNCC:</Text>
+        <Text style={[styles.filterLabel, { color: colors.textSecondary }]}>Campo BNCC:</Text>
         {CAMPOS_EXPERIENCIA.map((campo) => {
           const isSelected = selectedCampo === campo.short;
           return (
             <TouchableOpacity
               key={campo.short}
-              style={[styles.chip, isSelected && styles.chipSelected]}
-              onPress={() =>
-                setSelectedCampo(isSelected ? null : campo.short)
-              }
+              style={[
+                styles.chip,
+                { backgroundColor: colors.cardBackground, borderColor: colors.border },
+                isSelected && { backgroundColor: colors.primary, borderColor: colors.primary },
+              ]}
+              onPress={() => setSelectedCampo(isSelected ? null : campo.short)}
             >
-              <Text
-                style={[styles.chipText, isSelected && styles.chipTextSelected]}
-              >
+              <Text style={[styles.chipText, { color: colors.textSecondary }, isSelected && { color: colors.white }]}>
                 {campo.short} · {campo.label}
               </Text>
             </TouchableOpacity>
@@ -98,13 +99,15 @@ export default function BuscarScreen() {
           return (
             <TouchableOpacity
               key={cat.label}
-              style={[styles.chip, isSelected && styles.chipSelected]}
+              style={[
+                styles.chip,
+                { backgroundColor: colors.cardBackground, borderColor: colors.border },
+                isSelected && { backgroundColor: colors.primary, borderColor: colors.primary },
+              ]}
               onPress={() => setSelectedCat(cat.label)}
             >
               <Text style={styles.chipEmoji}>{cat.emoji}</Text>
-              <Text
-                style={[styles.chipText, isSelected && styles.chipTextSelected]}
-              >
+              <Text style={[styles.chipText, { color: colors.textSecondary }, isSelected && { color: colors.white }]}>
                 {cat.label}
               </Text>
             </TouchableOpacity>
@@ -115,8 +118,8 @@ export default function BuscarScreen() {
       {filtered.length === 0 ? (
         <View style={styles.empty}>
           <Text style={styles.emptyIcon}>🔍</Text>
-          <Text style={styles.emptyTitle}>Nenhum material encontrado</Text>
-          <Text style={styles.emptyText}>
+          <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>Nenhum material encontrado</Text>
+          <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
             Tente buscar por outro termo ou código BNCC
           </Text>
         </View>
@@ -125,12 +128,10 @@ export default function BuscarScreen() {
           data={filtered}
           numColumns={2}
           keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.grid}
+          contentContainerStyle={[styles.grid, { paddingBottom: Platform.OS === "web" ? 120 : 100 }]}
           columnWrapperStyle={styles.row}
           showsVerticalScrollIndicator={false}
-          renderItem={({ item }) => (
-            <MaterialCard material={item} width={160} />
-          )}
+          renderItem={({ item }) => <MaterialCard material={item} width={160} />}
         />
       )}
     </View>
@@ -138,14 +139,10 @@ export default function BuscarScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
+  container: { flex: 1 },
   title: {
     fontSize: 24,
     fontWeight: "800" as const,
-    color: Colors.textPrimary,
     paddingHorizontal: 20,
     marginBottom: 14,
   },
@@ -155,35 +152,20 @@ const styles = StyleSheet.create({
     gap: 10,
     marginHorizontal: 20,
     marginBottom: 14,
-    backgroundColor: Colors.cardBackground,
     borderRadius: 14,
     paddingHorizontal: 16,
     paddingVertical: 13,
-    shadowColor: Colors.primary,
+    borderWidth: 1,
+    shadowColor: "#6C63FF",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
     shadowRadius: 8,
     elevation: 2,
   },
-  input: {
-    flex: 1,
-    fontSize: 14,
-    color: Colors.textPrimary,
-  },
-  filtersScroll: {
-    marginBottom: 10,
-  },
-  filtersRow: {
-    paddingHorizontal: 20,
-    gap: 8,
-    alignItems: "center",
-  },
-  filterLabel: {
-    fontSize: 12,
-    fontWeight: "700" as const,
-    color: Colors.textSecondary,
-    marginRight: 4,
-  },
+  input: { flex: 1, fontSize: 14 },
+  filtersScroll: { marginBottom: 10 },
+  filtersRow: { paddingHorizontal: 20, gap: 8, alignItems: "center" },
+  filterLabel: { fontSize: 12, fontWeight: "700" as const, marginRight: 4 },
   chip: {
     flexDirection: "row",
     alignItems: "center",
@@ -191,55 +173,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 20,
-    backgroundColor: Colors.cardBackground,
     borderWidth: 1.5,
-    borderColor: Colors.border,
   },
-  chipSelected: {
-    backgroundColor: Colors.primary,
-    borderColor: Colors.primary,
-  },
-  chipEmoji: {
-    fontSize: 12,
-  },
-  chipText: {
-    fontSize: 12,
-    fontWeight: "600" as const,
-    color: Colors.textSecondary,
-  },
-  chipTextSelected: {
-    color: Colors.white,
-  },
-  grid: {
-    paddingHorizontal: 20,
-    paddingTop: 8,
-    paddingBottom: Platform.OS === "web" ? 120 : 100,
-  },
-  row: {
-    justifyContent: "space-between",
-    marginBottom: 16,
-  },
+  chipEmoji: { fontSize: 12 },
+  chipText: { fontSize: 12, fontWeight: "600" as const },
+  grid: { paddingHorizontal: 20, paddingTop: 8 },
+  row: { justifyContent: "space-between", marginBottom: 16 },
   empty: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 40,
   },
-  emptyIcon: {
-    fontSize: 56,
-    marginBottom: 16,
-  },
-  emptyTitle: {
-    fontSize: 18,
-    fontWeight: "700" as const,
-    color: Colors.textPrimary,
-    marginBottom: 8,
-    textAlign: "center",
-  },
-  emptyText: {
-    fontSize: 14,
-    color: Colors.textSecondary,
-    textAlign: "center",
-    lineHeight: 20,
-  },
+  emptyIcon: { fontSize: 56, marginBottom: 16 },
+  emptyTitle: { fontSize: 18, fontWeight: "700" as const, marginBottom: 8, textAlign: "center" },
+  emptyText: { fontSize: 14, textAlign: "center", lineHeight: 20 },
 });

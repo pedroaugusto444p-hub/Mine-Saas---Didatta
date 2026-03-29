@@ -5,14 +5,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import {
-  Animated,
-  Platform,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
-import Colors from "@/constants/colors";
+import { Animated, Platform, StyleSheet, Text, View } from "react-native";
 
 interface ToastContextType {
   showToast: (message: string) => void;
@@ -26,26 +19,19 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const opacity = useRef(new Animated.Value(0)).current;
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const showToast = useCallback((msg: string) => {
-    if (timerRef.current) clearTimeout(timerRef.current);
-    setMessage(msg);
-    setVisible(true);
-    Animated.sequence([
-      Animated.timing(opacity, {
-        toValue: 1,
-        duration: 300,
-        useNativeDriver: true,
-      }),
-      Animated.delay(2000),
-      Animated.timing(opacity, {
-        toValue: 0,
-        duration: 300,
-        useNativeDriver: true,
-      }),
-    ]).start(() => {
-      setVisible(false);
-    });
-  }, [opacity]);
+  const showToast = useCallback(
+    (msg: string) => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+      setMessage(msg);
+      setVisible(true);
+      Animated.sequence([
+        Animated.timing(opacity, { toValue: 1, duration: 300, useNativeDriver: true }),
+        Animated.delay(2000),
+        Animated.timing(opacity, { toValue: 0, duration: 300, useNativeDriver: true }),
+      ]).start(() => setVisible(false));
+    },
+    [opacity]
+  );
 
   return (
     <ToastContext.Provider value={{ showToast }}>
@@ -71,20 +57,20 @@ const styles = StyleSheet.create({
     bottom: Platform.OS === "web" ? 120 : 100,
     left: 24,
     right: 24,
-    backgroundColor: Colors.textPrimary,
+    backgroundColor: "#2D2D3A",
     borderRadius: 16,
     paddingHorizontal: 20,
     paddingVertical: 14,
     alignItems: "center",
     zIndex: 9999,
-    shadowColor: Colors.primary,
+    shadowColor: "#6C63FF",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 12,
     elevation: 8,
   },
   toastText: {
-    color: Colors.white,
+    color: "#FFFFFF",
     fontSize: 15,
     fontWeight: "600" as const,
     textAlign: "center",

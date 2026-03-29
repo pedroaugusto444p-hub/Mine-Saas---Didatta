@@ -14,13 +14,14 @@ import CategoryChips from "@/components/CategoryChips";
 import HeroBanner from "@/components/HeroBanner";
 import HorizontalCarousel from "@/components/HorizontalCarousel";
 import TrailCard from "@/components/TrailCard";
-import Colors from "@/constants/colors";
 import { useMaterials } from "@/context/MaterialsContext";
+import { useTheme } from "@/context/ThemeContext";
 
 export default function HomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { materiais } = useMaterials();
+  const { colors, isDark, toggleTheme } = useTheme();
 
   const planejamentos = materiais.filter((m) => m.categoria === "Planejamentos");
   const novidades = materiais.filter((m) =>
@@ -33,7 +34,7 @@ export default function HomeScreen() {
 
   return (
     <ScrollView
-      style={styles.container}
+      style={[styles.container, { backgroundColor: colors.background }]}
       contentContainerStyle={[
         styles.content,
         { paddingBottom: Platform.OS === "web" ? 120 : 100 },
@@ -41,25 +42,41 @@ export default function HomeScreen() {
       showsVerticalScrollIndicator={false}
     >
       <View style={[styles.header, { paddingTop: topInset + 12 }]}>
-        <View>
-          <Text style={styles.logo}>✨ Edu BNCC</Text>
+        <Text style={[styles.logo, { color: colors.primary }]}>✨ Edu BNCC</Text>
+        <View style={styles.headerActions}>
+          <TouchableOpacity
+            style={[styles.iconButton, { backgroundColor: colors.cardBackground, borderColor: colors.border }]}
+            onPress={toggleTheme}
+          >
+            <Feather
+              name={isDark ? "sun" : "moon"}
+              size={20}
+              color={isDark ? colors.accent2 : colors.textPrimary}
+            />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.iconButton, { backgroundColor: colors.cardBackground, borderColor: colors.border }]}
+          >
+            <Feather name="bell" size={20} color={colors.textPrimary} />
+          </TouchableOpacity>
         </View>
-        <TouchableOpacity style={styles.bellButton}>
-          <Feather name="bell" size={22} color={Colors.textPrimary} />
-        </TouchableOpacity>
       </View>
 
       <View style={styles.greeting}>
-        <Text style={styles.greetingText}>Olá, Professora! 👋</Text>
-        <Text style={styles.greetingSubtitle}>O que você vai trabalhar hoje?</Text>
+        <Text style={[styles.greetingText, { color: colors.textPrimary }]}>
+          Olá, Professora! 👋
+        </Text>
+        <Text style={[styles.greetingSubtitle, { color: colors.textSecondary }]}>
+          O que você vai trabalhar hoje?
+        </Text>
       </View>
 
       <TouchableOpacity
-        style={styles.searchBar}
+        style={[styles.searchBar, { backgroundColor: colors.cardBackground, borderColor: colors.border }]}
         onPress={() => router.push("/(tabs)/buscar" as any)}
       >
-        <Feather name="search" size={18} color={Colors.textLight} />
-        <Text style={styles.searchPlaceholder}>
+        <Feather name="search" size={18} color={colors.textLight} />
+        <Text style={[styles.searchPlaceholder, { color: colors.textLight }]}>
           Buscar atividade, código BNCC...
         </Text>
       </TouchableOpacity>
@@ -69,7 +86,9 @@ export default function HomeScreen() {
       </View>
 
       <View style={styles.section}>
-        <Text style={styles.sectionLabel}>Categorias</Text>
+        <Text style={[styles.sectionLabel, { color: colors.textPrimary }]}>
+          Categorias
+        </Text>
         <CategoryChips />
       </View>
 
@@ -98,7 +117,9 @@ export default function HomeScreen() {
       />
 
       <View style={styles.section}>
-        <Text style={[styles.sectionLabel, { paddingHorizontal: 20, marginBottom: 12 }]}>
+        <Text
+          style={[styles.sectionLabel, { color: colors.textPrimary, paddingHorizontal: 20, marginBottom: 12 }]}
+        >
           Trilha em Destaque
         </Text>
         <TrailCard />
@@ -108,10 +129,7 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
+  container: { flex: 1 },
   content: {},
   header: {
     flexDirection: "row",
@@ -123,16 +141,19 @@ const styles = StyleSheet.create({
   logo: {
     fontSize: 20,
     fontWeight: "800" as const,
-    color: Colors.primary,
   },
-  bellButton: {
+  headerActions: {
+    flexDirection: "row",
+    gap: 10,
+  },
+  iconButton: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: Colors.cardBackground,
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: Colors.primary,
+    borderWidth: 1,
+    shadowColor: "#6C63FF",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 8,
@@ -145,12 +166,10 @@ const styles = StyleSheet.create({
   greetingText: {
     fontSize: 24,
     fontWeight: "800" as const,
-    color: Colors.textPrimary,
     marginBottom: 4,
   },
   greetingSubtitle: {
     fontSize: 15,
-    color: Colors.textSecondary,
   },
   searchBar: {
     flexDirection: "row",
@@ -158,11 +177,11 @@ const styles = StyleSheet.create({
     gap: 10,
     marginHorizontal: 20,
     marginBottom: 20,
-    backgroundColor: Colors.cardBackground,
     borderRadius: 14,
     paddingHorizontal: 16,
     paddingVertical: 13,
-    shadowColor: Colors.primary,
+    borderWidth: 1,
+    shadowColor: "#6C63FF",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
     shadowRadius: 8,
@@ -170,7 +189,6 @@ const styles = StyleSheet.create({
   },
   searchPlaceholder: {
     fontSize: 14,
-    color: Colors.textLight,
     flex: 1,
   },
   section: {
@@ -179,7 +197,6 @@ const styles = StyleSheet.create({
   sectionLabel: {
     fontSize: 18,
     fontWeight: "700" as const,
-    color: Colors.textPrimary,
     marginBottom: 12,
   },
 });
