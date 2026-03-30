@@ -6,7 +6,7 @@ const router: IRouter = Router();
 
 const APP_URL = process.env.APP_URL || "https://app.educacaoativa.site";
 const webhookToken = process.env.ASAAS_WEBHOOK_TOKEN;
-const isSandbox = process.env.NODE_ENV !== "production";
+const isSandbox = process.env.ASAAS_ENV === "sandbox";
 const asaasBaseUrl = isSandbox
   ? "https://api-sandbox.asaas.com/v3"
   : "https://api.asaas.com/v3";
