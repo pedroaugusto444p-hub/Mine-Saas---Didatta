@@ -7,12 +7,16 @@ const router: IRouter = Router();
 const APP_URL = process.env.APP_URL || "https://app.educacaoativa.site";
 const webhookToken = process.env.ASAAS_WEBHOOK_TOKEN;
 const isSandbox = process.env.NODE_ENV !== "production";
-const asaasApiKey = isSandbox
-  ? process.env.ASAAS_SANDBOX_API_KEY
-  : process.env.ASAAS_API_KEY;
 const asaasBaseUrl = isSandbox
   ? "https://api-sandbox.asaas.com/v3"
   : "https://api.asaas.com/v3";
+
+function getAsaasApiKey(): string | undefined {
+  const key = isSandbox
+    ? process.env.ASAAS_SANDBOX_API_KEY
+    : process.env.ASAAS_API_KEY;
+  return key?.trim();
+}
 
 async function findUserByEmail(email: string) {
   const { data } = await supabase.auth.admin.listUsers({ perPage: 1000 });
@@ -20,13 +24,15 @@ async function findUserByEmail(email: string) {
 }
 
 async function fetchCustomerFromAsaas(customerId: string): Promise<{ email?: string; name?: string } | null> {
+  const asaasApiKey = getAsaasApiKey();
   if (!asaasApiKey || !customerId) return null;
   try {
     const response = await fetch(`${asaasBaseUrl}/customers/${customerId}`, {
       headers: { access_token: asaasApiKey },
     });
     if (!response.ok) {
-      logger.error({ customerId, status: response.status }, "Falha ao buscar cliente no Asaas");
+      const errorBody = await response.text();
+      logger.error({ customerId, status: response.status, body: errorBody, keyDefined: !!asaasApiKey, keyLength: asaasApiKey?.length }, "Falha ao buscar cliente no Asaas");
       return null;
     }
     const data = await response.json() as any;
