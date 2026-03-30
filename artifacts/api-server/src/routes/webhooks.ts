@@ -26,7 +26,14 @@ router.post("/webhooks/asaas", async (req, res) => {
   const event = body?.event as string;
   const payment = body?.payment;
 
-  logger.info({ event }, "Asaas webhook received");
+  const customerObj = payment?.customerObject;
+  logger.info({ 
+    event, 
+    customer: payment?.customer,
+    customerEmail: customerObj?.email,
+    externalRef: payment?.externalReference,
+    customerName: customerObj?.name
+  }, "Asaas webhook received");
 
   const handledEvents = [
     "PAYMENT_RECEIVED",
