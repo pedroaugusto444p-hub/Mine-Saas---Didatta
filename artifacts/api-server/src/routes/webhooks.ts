@@ -28,12 +28,27 @@ router.post("/webhooks/asaas", async (req, res) => {
 
   logger.info({ event }, "Asaas webhook received");
 
+  const handledEvents = [
+    "PAYMENT_RECEIVED",
+    "PAYMENT_CONFIRMED",
+    "SUBSCRIPTION_ACTIVATED",
+    "PAYMENT_OVERDUE",
+    "PAYMENT_DELETED",
+    "SUBSCRIPTION_INACTIVATED",
+    "SUBSCRIPTION_DELETED",
+  ];
+
+  if (!handledEvents.includes(event)) {
+    res.status(200).json({ ok: true, skipped: true });
+    return;
+  }
+
   const customerEmail =
     payment?.customerObject?.email || payment?.externalReference;
 
   if (!customerEmail) {
-    logger.error("No email found in Asaas webhook payload");
-    res.status(400).json({ error: "Missing customer email" });
+    logger.error({ event }, "No email found in Asaas webhook payload");
+    res.status(200).json({ ok: true, warning: "Missing customer email" });
     return;
   }
 
