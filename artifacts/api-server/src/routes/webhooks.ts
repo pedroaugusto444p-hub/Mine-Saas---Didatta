@@ -1,0 +1,122 @@
+import { Router, type IRouter } from "express";
+import { supabase } from "../lib/supabase";
+import { logger } from "../lib/logger";
+
+const router: IRouter = Router();
+
+const APP_URL = process.env.APP_URL || "https://app.educacaoativa.site";
+const webhookToken = process.env.ASAAS_WEBHOOK_TOKEN;
+
+async function findUserByEmail(email: string) {
+  const { data } = await supabase.auth.admin.listUsers({ perPage: 1000 });
+  return data?.users?.find((u) => u.email === email) ?? null;
+}
+
+router.post("/webhooks/asaas", async (req, res) => {
+  if (webhookToken) {
+    const token = req.headers["asaas-access-token"];
+    if (token !== webhookToken) {
+      logger.error("Invalid Asaas webhook token");
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+  }
+
+  const body = req.body;
+  const event = body?.event as string;
+  const payment = body?.payment;
+
+  logger.info({ event }, "Asaas webhook received");
+
+  const customerEmail =
+    payment?.customerObject?.email || payment?.externalReference;
+
+  if (!customerEmail) {
+    logger.error("No email found in Asaas webhook payload");
+    res.status(400).json({ error: "Missing customer email" });
+    return;
+  }
+
+  try {
+    if (
+      event === "PAYMENT_RECEIVED" ||
+      event === "PAYMENT_CONFIRMED" ||
+      event === "SUBSCRIPTION_ACTIVATED"
+    ) {
+      const existingUser = await findUserByEmail(customerEmail);
+
+      if (existingUser) {
+        await supabase.auth.admin.updateUserById(existingUser.id, {
+          ban_duration: "none",
+        });
+        await supabase
+          .from("profiles")
+          .update({ plano: "premium", ativo: true })
+          .eq("id", existingUser.id);
+
+        logger.info({ email: customerEmail }, "Conta reativada");
+      } else {
+        const { data: newUser, error: createError } =
+          await supabase.auth.admin.createUser({
+            email: customerEmail,
+            email_confirm: true,
+            user_metadata: {
+              nome:
+                payment?.customerObject?.name ||
+                customerEmail.split("@")[0],
+            },
+          });
+
+        if (createError || !newUser.user) {
+          logger.error({ error: createError?.message }, "Erro ao criar usuário");
+          res.status(500).json({ error: "Error creating user" });
+          return;
+        }
+
+        await supabase.from("profiles").upsert({
+          id: newUser.user.id,
+          nome: payment?.customerObject?.name || customerEmail.split("@")[0],
+          plano: "premium",
+          ativo: true,
+        });
+
+        await supabase.auth.admin.inviteUserByEmail(customerEmail, {
+          redirectTo: `${APP_URL}/reset-password`,
+          data: {
+            nome: payment?.customerObject?.name || customerEmail.split("@")[0],
+          },
+        });
+
+        logger.info({ email: customerEmail }, "Novo usuário criado e convite enviado");
+      }
+    }
+
+    if (
+      event === "PAYMENT_OVERDUE" ||
+      event === "PAYMENT_DELETED" ||
+      event === "SUBSCRIPTION_INACTIVATED" ||
+      event === "SUBSCRIPTION_DELETED"
+    ) {
+      const user = await findUserByEmail(customerEmail);
+
+      if (user) {
+        await supabase.auth.admin.updateUserById(user.id, {
+          ban_duration: "876000h",
+        });
+        await supabase
+          .from("profiles")
+          .update({ ativo: false })
+          .eq("id", user.id);
+
+        logger.info({ email: customerEmail }, "Acesso bloqueado");
+      }
+    }
+
+    res.status(200).json({ ok: true });
+  } catch (error: any) {
+    logger.error({ error: error.message }, "Asaas webhook error");
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+export default router;
