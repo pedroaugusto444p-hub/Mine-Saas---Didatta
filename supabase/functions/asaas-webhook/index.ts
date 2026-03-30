@@ -10,12 +10,16 @@ const supabase = createClient(supabaseUrl, supabaseServiceKey, {
 
 const APP_URL = "https://app.educacaoativa.site";
 
+async function findUserByEmail(email: string) {
+  const { data } = await supabase.auth.admin.listUsers({ perPage: 1000 });
+  return data?.users?.find((u) => u.email === email) ?? null;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") {
     return new Response("Method not allowed", { status: 405 });
   }
 
-  // Verify webhook token if configured
   if (webhookToken) {
     const token = req.headers.get("asaas-access-token");
     if (token !== webhookToken) {
@@ -34,10 +38,10 @@ Deno.serve(async (req: Request) => {
   const event = body.event as string;
   const payment = body.payment;
 
-  console.log("Asaas event:", event, "customer:", payment?.customer);
+  console.log("Asaas event:", event);
 
-  // Get customer email from Asaas
-  const customerEmail = payment?.customerObject?.email || payment?.externalReference;
+  const customerEmail =
+    payment?.customerObject?.email || payment?.externalReference;
 
   if (!customerEmail) {
     console.error("No email found in webhook payload");
@@ -45,83 +49,84 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    // PAYMENT CONFIRMED → activate/create user
+    // ✅ PAGAMENTO CONFIRMADO → ativa acesso
     if (
       event === "PAYMENT_RECEIVED" ||
       event === "PAYMENT_CONFIRMED" ||
       event === "SUBSCRIPTION_ACTIVATED"
     ) {
-      // Check if user already exists in auth
-      const { data: users } = await supabase.auth.admin.listUsers();
-      const existingUser = users?.users?.find((u) => u.email === customerEmail);
+      const existingUser = await findUserByEmail(customerEmail);
 
       if (existingUser) {
-        // User exists → update plan to premium
+        // Desbloqueia a conta e garante plano premium
+        await supabase.auth.admin.updateUserById(existingUser.id, {
+          ban_duration: "none",
+        });
         await supabase
           .from("profiles")
-          .update({ plano: "premium" })
+          .update({ plano: "premium", ativo: true })
           .eq("id", existingUser.id);
 
-        console.log("Plan updated to premium for:", customerEmail);
+        console.log("Conta reativada para:", customerEmail);
       } else {
-        // New user → create account and send invite email
+        // Novo usuário → cria conta com plano premium
         const { data: newUser, error: createError } =
           await supabase.auth.admin.createUser({
             email: customerEmail,
             email_confirm: true,
             user_metadata: {
-              nome: payment?.customerObject?.name || customerEmail.split("@")[0],
+              nome:
+                payment?.customerObject?.name ||
+                customerEmail.split("@")[0],
             },
           });
 
         if (createError) {
-          console.error("Error creating user:", createError.message);
+          console.error("Erro ao criar usuário:", createError.message);
           return new Response("Error creating user", { status: 500 });
         }
 
-        // Set premium plan in profile
         await supabase.from("profiles").upsert({
           id: newUser.user!.id,
-          nome: payment?.customerObject?.name || customerEmail.split("@")[0],
+          nome:
+            payment?.customerObject?.name || customerEmail.split("@")[0],
           plano: "premium",
+          ativo: true,
         });
 
-        // Send password setup email
-        await supabase.auth.admin.generateLink({
-          type: "recovery",
-          email: customerEmail,
-          options: { redirectTo: `${APP_URL}/reset-password` },
-        });
-
-        // Use Supabase invite to send email with set-password link
+        // Envia e-mail de convite para o usuário definir a senha
         await supabase.auth.admin.inviteUserByEmail(customerEmail, {
           redirectTo: `${APP_URL}/reset-password`,
           data: {
-            nome: payment?.customerObject?.name || customerEmail.split("@")[0],
+            nome:
+              payment?.customerObject?.name || customerEmail.split("@")[0],
           },
         });
 
-        console.log("New user created and invite sent to:", customerEmail);
+        console.log("Novo usuário criado e convite enviado:", customerEmail);
       }
     }
 
-    // PAYMENT OVERDUE / SUBSCRIPTION INACTIVATED → downgrade plan
+    // ❌ PAGAMENTO VENCIDO / ASSINATURA CANCELADA → bloqueia acesso
     if (
       event === "PAYMENT_OVERDUE" ||
       event === "PAYMENT_DELETED" ||
       event === "SUBSCRIPTION_INACTIVATED" ||
       event === "SUBSCRIPTION_DELETED"
     ) {
-      const { data: users } = await supabase.auth.admin.listUsers();
-      const user = users?.users?.find((u) => u.email === customerEmail);
+      const user = await findUserByEmail(customerEmail);
 
       if (user) {
+        // Bloqueia o login da conta (ban de 100 anos)
+        await supabase.auth.admin.updateUserById(user.id, {
+          ban_duration: "876000h",
+        });
         await supabase
           .from("profiles")
-          .update({ plano: "gratuito" })
+          .update({ ativo: false })
           .eq("id", user.id);
 
-        console.log("Plan downgraded to gratuito for:", customerEmail);
+        console.log("Acesso bloqueado para:", customerEmail);
       }
     }
 
