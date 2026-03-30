@@ -43,8 +43,8 @@ export default function ResetPasswordScreen() {
     const result = await redefinirSenha(email ?? "", senha);
     setLoading(false);
     if (result.sucesso) {
-      showToast("✅ Senha atualizada com sucesso!");
-      router.replace("/(auth)/login");
+      showToast("✅ Senha criada com sucesso! Bem-vindo(a)!");
+      router.replace("/(tabs)/");
     } else {
       showToast("❌ " + (result.erro ?? "Erro ao atualizar senha"));
     }

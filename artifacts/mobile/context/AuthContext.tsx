@@ -15,6 +15,7 @@ interface AuthContextType {
   usuario: User | null;
   carregando: boolean;
   onboardingConcluido: boolean;
+  precisaDefinirSenha: boolean;
   login: (email: string, senha: string) => Promise<{ sucesso: boolean; erro?: string }>;
   cadastrar: (nome: string, email: string, senha: string) => Promise<{ sucesso: boolean; erro?: string }>;
   logout: () => Promise<void>;
@@ -31,6 +32,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [usuario, setUsuario] = useState<User | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [onboardingConcluido, setOnboardingConcluido] = useState(false);
+  const [precisaDefinirSenha, setPrecisaDefinirSenha] = useState(false);
 
   useEffect(() => {
     async function init() {
@@ -40,8 +42,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         const { data: { session } } = await supabase.auth.getSession();
         if (session?.user) {
-          const user = await api.auth.me();
-          setUsuario(user);
+          // Se a sessão veio de um invite (usuário ainda não tem senha definida)
+          const isInvite = session.user.invited_at && !session.user.last_sign_in_at;
+          if (isInvite) {
+            setPrecisaDefinirSenha(true);
+          } else {
+            const user = await api.auth.me();
+            setUsuario(user);
+          }
         }
       } catch {
         // session invalid or expired
@@ -53,7 +61,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (event === "SIGNED_OUT" || !session) {
         setUsuario(null);
+        setPrecisaDefinirSenha(false);
+      } else if (event === "PASSWORD_RECOVERY") {
+        // Usuário clicou em "redefinir senha" — mantém sem sessão ativa
+        setPrecisaDefinirSenha(true);
+        setUsuario(null);
       } else if (event === "SIGNED_IN" && session?.user) {
+        // Verifica se é um convite (primeiro acesso após pagamento)
+        const isInvite = session.user.invited_at && !session.user.last_sign_in_at;
+        if (isInvite || precisaDefinirSenha) {
+          setPrecisaDefinirSenha(true);
+          setUsuario(null);
+        } else {
+          try {
+            const user = await api.auth.me();
+            setUsuario(user);
+            setPrecisaDefinirSenha(false);
+          } catch {}
+        }
+      } else if (event === "USER_UPDATED" && session?.user) {
+        // Senha foi atualizada com sucesso
+        setPrecisaDefinirSenha(false);
         try {
           const user = await api.auth.me();
           setUsuario(user);
@@ -87,6 +115,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const logout = useCallback(async () => {
     await supabase.auth.signOut();
     setUsuario(null);
+    setPrecisaDefinirSenha(false);
   }, []);
 
   const recuperarSenha = useCallback(async (email: string) => {
@@ -103,6 +132,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const { error } = await supabase.auth.updateUser({ password: novaSenha });
       if (error) throw new Error(error.message);
+      setPrecisaDefinirSenha(false);
       return { sucesso: true };
     } catch (e: any) {
       return { sucesso: false, erro: e.message };
@@ -120,6 +150,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         usuario,
         carregando,
         onboardingConcluido,
+        precisaDefinirSenha,
         login,
         cadastrar,
         logout,

@@ -27,19 +27,25 @@ SplashScreen.preventAutoHideAsync();
 const queryClient = new QueryClient();
 
 function AuthGate() {
-  const { usuario, carregando } = useAuth();
+  const { usuario, carregando, precisaDefinirSenha } = useAuth();
   const segments = useSegments();
   const router = useRouter();
 
   useEffect(() => {
     if (carregando) return;
     const inAuthGroup = segments[0] === "(auth)";
+    const onResetPassword = segments[1] === "reset-password";
+
+    if (precisaDefinirSenha) {
+      if (!onResetPassword) router.replace("/(auth)/reset-password");
+      return;
+    }
     if (!usuario && !inAuthGroup) {
       router.replace("/(auth)/splash");
     } else if (usuario && inAuthGroup) {
       router.replace("/(tabs)/");
     }
-  }, [usuario, carregando]);
+  }, [usuario, carregando, precisaDefinirSenha]);
 
   return null;
 }

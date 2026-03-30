@@ -30,3 +30,9 @@ id = "QlXf12G8Bk7LMRPIfHgui"
 uri = "file://hostinger-build.zip"
 type = "unspecified"
 title = "hostinger-build.zip (atualizado)"
+
+[[outputs]]
+id = "tmKHczaJ1XEPzP7mq52Xj"
+uri = "file://app-educacaoativa.zip"
+type = "unspecified"
+title = "app-educacaoativa.zip — Novo build com correção de senha"
