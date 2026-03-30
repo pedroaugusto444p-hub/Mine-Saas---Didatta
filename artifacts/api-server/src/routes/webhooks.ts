@@ -6,10 +6,35 @@ const router: IRouter = Router();
 
 const APP_URL = process.env.APP_URL || "https://app.educacaoativa.site";
 const webhookToken = process.env.ASAAS_WEBHOOK_TOKEN;
+const isSandbox = process.env.NODE_ENV !== "production";
+const asaasApiKey = isSandbox
+  ? process.env.ASAAS_SANDBOX_API_KEY
+  : process.env.ASAAS_API_KEY;
+const asaasBaseUrl = isSandbox
+  ? "https://api-sandbox.asaas.com/v3"
+  : "https://api.asaas.com/v3";
 
 async function findUserByEmail(email: string) {
   const { data } = await supabase.auth.admin.listUsers({ perPage: 1000 });
   return data?.users?.find((u) => u.email === email) ?? null;
+}
+
+async function fetchCustomerFromAsaas(customerId: string): Promise<{ email?: string; name?: string } | null> {
+  if (!asaasApiKey || !customerId) return null;
+  try {
+    const response = await fetch(`${asaasBaseUrl}/customers/${customerId}`, {
+      headers: { access_token: asaasApiKey },
+    });
+    if (!response.ok) {
+      logger.error({ customerId, status: response.status }, "Falha ao buscar cliente no Asaas");
+      return null;
+    }
+    const data = await response.json() as any;
+    return { email: data.email, name: data.name };
+  } catch (err: any) {
+    logger.error({ error: err.message }, "Erro ao chamar API do Asaas");
+    return null;
+  }
 }
 
 router.post("/webhooks/asaas", async (req, res) => {
@@ -26,14 +51,7 @@ router.post("/webhooks/asaas", async (req, res) => {
   const event = body?.event as string;
   const payment = body?.payment;
 
-  const customerObj = payment?.customerObject;
-  logger.info({ 
-    event, 
-    customer: payment?.customer,
-    customerEmail: customerObj?.email,
-    externalRef: payment?.externalReference,
-    customerName: customerObj?.name
-  }, "Asaas webhook received");
+  logger.info({ event, customerId: payment?.customer }, "Asaas webhook received");
 
   const handledEvents = [
     "PAYMENT_RECEIVED",
@@ -50,11 +68,23 @@ router.post("/webhooks/asaas", async (req, res) => {
     return;
   }
 
-  const customerEmail =
-    payment?.customerObject?.email || payment?.externalReference;
+  let customerEmail: string | undefined =
+    payment?.customerObject?.email || payment?.externalReference || undefined;
+  let customerName: string | undefined =
+    payment?.customerObject?.name || undefined;
+
+  if (!customerEmail && payment?.customer) {
+    logger.info({ customerId: payment.customer }, "Email não veio no payload, buscando na API do Asaas");
+    const customerData = await fetchCustomerFromAsaas(payment.customer);
+    if (customerData?.email) {
+      customerEmail = customerData.email;
+      customerName = customerData.name;
+      logger.info({ email: customerEmail }, "Email obtido via API do Asaas");
+    }
+  }
 
   if (!customerEmail) {
-    logger.error({ event }, "No email found in Asaas webhook payload");
+    logger.error({ event, customerId: payment?.customer }, "Email do cliente não encontrado");
     res.status(200).json({ ok: true, warning: "Missing customer email" });
     return;
   }
@@ -76,16 +106,14 @@ router.post("/webhooks/asaas", async (req, res) => {
           .update({ plano: "premium", ativo: true })
           .eq("id", existingUser.id);
 
-        logger.info({ email: customerEmail }, "Conta reativada");
+        logger.info({ email: customerEmail }, "Conta reativada - plano premium");
       } else {
         const { data: newUser, error: createError } =
           await supabase.auth.admin.createUser({
             email: customerEmail,
             email_confirm: true,
             user_metadata: {
-              nome:
-                payment?.customerObject?.name ||
-                customerEmail.split("@")[0],
+              nome: customerName || customerEmail.split("@")[0],
             },
           });
 
@@ -97,16 +125,14 @@ router.post("/webhooks/asaas", async (req, res) => {
 
         await supabase.from("profiles").upsert({
           id: newUser.user.id,
-          nome: payment?.customerObject?.name || customerEmail.split("@")[0],
+          nome: customerName || customerEmail.split("@")[0],
           plano: "premium",
           ativo: true,
         });
 
         await supabase.auth.admin.inviteUserByEmail(customerEmail, {
           redirectTo: `${APP_URL}/reset-password`,
-          data: {
-            nome: payment?.customerObject?.name || customerEmail.split("@")[0],
-          },
+          data: { nome: customerName || customerEmail.split("@")[0] },
         });
 
         logger.info({ email: customerEmail }, "Novo usuário criado e convite enviado");
